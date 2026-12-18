@@ -122,9 +122,9 @@ html.locked #lock{display:flex}
 <main>
 
 <section id="search">
-  <input id="tq" class="f" placeholder="Peyar / category type panni thedunga" oninput="textSearch()" style="margin-bottom:14px">
+  <input id="tq" class="f" placeholder="Search by name or category" oninput="textSearch()" style="margin-bottom:14px">
   <div class="card">
-    <label>Product photo upload pannunga / edunga</label>
+    <label>Upload or take a product photo</label>
     <input id="sq" class="f" type="file" accept="image/*" onchange="doSearch(this)">
   </div>
   <img id="sprev" class="prev hide">
@@ -143,7 +143,7 @@ html.locked #lock{display:flex}
     <label>Labour charges</label><input id="labour" class="f">
     <label>Wastage</label><input id="wastage" class="f">
     <label>Rate type</label>
-    <select id="rate_type" class="f"><option value="">Select pannunga</option><option value="Pcs rate">Pcs rate</option><option value="Weight rate">Weight rate</option></select>
+    <select id="rate_type" class="f"><option value="">Select</option><option value="Pcs rate">Pcs rate</option><option value="Weight rate">Weight rate</option></select>
     <label>Lumpsum</label><input id="lumpsum" class="f">
     <button class="btn" onclick="save()">Save</button>
     <button class="btn s" style="margin-top:10px" onclick="resetForm()">Clear</button>
@@ -156,8 +156,8 @@ html.locked #lock{display:flex}
   <div class="fgrid">
     <select id="f_cat" class="f sm" onchange="render()"></select>
     <select id="f_pur" class="f sm" onchange="render()"></select>
-    <select id="f_rate" class="f sm" onchange="render()"><option value="">Ella rate type</option><option value="Pcs rate">Pcs rate</option><option value="Weight rate">Weight rate</option></select>
-    <select id="f_sort" class="f sm" onchange="render()"><option value="new">Pudhusu mudhal</option><option value="old">Pazhasu mudhal</option><option value="name">Name A-Z</option><option value="low">Lumpsum kuraivu → adhigam</option><option value="high">Lumpsum adhigam → kuraivu</option></select>
+    <select id="f_rate" class="f sm" onchange="render()"><option value="">All rate types</option><option value="Pcs rate">Pcs rate</option><option value="Weight rate">Weight rate</option></select>
+    <select id="f_sort" class="f sm" onchange="render()"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A-Z</option><option value="low">Lumpsum: low to high</option><option value="high">Lumpsum: high to low</option></select>
   </div>
   <div id="count" class="msg"></div>
   <div id="list"></div>
@@ -179,24 +179,24 @@ html.locked #lock{display:flex}
 <section id="backup" class="hide">
   <div class="card">
     <h3 style="margin:0 0 6px">Backup</h3>
-    <div class="msg">Data ellam indha phone-oda browser-la thaan save aagudhu. Browser data clear pannina, illa phone maathina data poidum. Adhanaala ippo-ippo backup edunga.</div>
+    <div class="msg">All your data is saved only in this device's browser. If you clear the browser data or change your phone, the data will be lost. So take a backup regularly.</div>
     <button class="btn" onclick="exportBackup()">Backup download</button>
-    <label style="margin-top:18px">Backup file restore (ippo irukkura products-oda serthu add aagum)</label>
+    <label style="margin-top:18px">Restore from a backup file (adds to the products you already have)</label>
     <input id="imp" class="f" type="file" accept=".json,application/json" onchange="importBackup(this)">
     <div id="bmsg" class="msg"></div>
   </div>
   <div class="card">
     <h3 style="margin:0 0 6px">Login</h3>
     <div id="lockstate" class="msg"></div>
-    <div id="pw0wrap"><label>Ippo irukkura password</label><input id="pw0" class="f" type="password" autocomplete="current-password"></div>
+    <div id="pw0wrap"><label>Current password</label><input id="pw0" class="f" type="password" autocomplete="current-password"></div>
     <label>Username</label><input id="nu" class="f" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
-    <label>Pudhu password (4 characters-ku mela)</label><input id="np1" class="f" type="password" autocomplete="new-password">
-    <label>Password thirumba type pannunga</label><input id="np2" class="f" type="password" autocomplete="new-password">
+    <label>New password (at least 4 characters)</label><input id="np1" class="f" type="password" autocomplete="new-password">
+    <label>Confirm new password</label><input id="np2" class="f" type="password" autocomplete="new-password">
     <button class="btn" onclick="saveLogin()">Login save</button>
     <button class="btn s" style="margin:10px 8px 0 0" onclick="removeLogin()">Login remove</button>
     <button class="btn s" style="margin-top:10px" onclick="lockNow()">Logout</button>
     <div id="lmsg" class="msg"></div>
-    <div class="msg">Password marandhutta app open aagaadhu. Adhanaala login set pannum munnadi Backup download pannikonga. Username, password backup file-la save aagaadhu.</div>
+    <div class="msg">If you forget the password, the app cannot be opened. So take a Backup download before setting a login. The username and password are not saved in the backup file.</div>
   </div>
 </section>
 
@@ -214,7 +214,7 @@ html.locked #lock{display:flex}
 
 <div id="sheet" class="sheet hide" role="dialog" aria-modal="true" aria-label="Share" onclick="if(event.target===this)closeSheet()">
   <div class="sheetbox">
-    <h3>Edhellam share panna?</h3>
+    <h3>What do you want to share?</h3>
     <div id="shfields"></div>
     <button class="btn" onclick="doShare()">WhatsApp / Share</button>
     <button class="btn s" style="margin-top:10px" onclick="copyShare()">Copy text</button>
@@ -279,7 +279,7 @@ function loadModel() {
   if (!modelP) {
     modelP = (async () => {
       const id = 'Xenova/clip-vit-base-patch32';
-      const cb = p => { if (p.status === 'progress') setStatus('Model download aagudhu: ' + Math.round(p.progress) + '% (first time mattum)'); };
+      const cb = p => { if (p.status === 'progress') setStatus('Downloading model: ' + Math.round(p.progress) + '% (first time only)'); };
       const processor = await AutoProcessor.from_pretrained(id, { progress_callback: cb });
       const model = await CLIPVisionModelWithProjection.from_pretrained(id, { progress_callback: cb });
       setStatus('');
@@ -349,10 +349,10 @@ async function doSearch(input) {
   showPrev(input, $('#sprev'));
   const f = input.files[0]; if (!f) return;
   $('#tq').value = '';
-  $('#sres').innerHTML = '<div class="msg">Theduren...</div>';
+  $('#sres').innerHTML = '<div class="msg">Searching...</div>';
   try {
     const all = await getAll();
-    if (!all.length) { $('#sres').innerHTML = '<div class="msg">Innum products illa. Add tab-la first product serkkunga.</div>'; return; }
+    if (!all.length) { $('#sres').innerHTML = '<div class="msg">No products yet. Add your first product in the Add tab.</div>'; return; }
     const q = await embed(await prepImage(f));
     const scored = all.map(p => {
       let d = 0; for (let i = 0; i < q.length; i++) d += q[i] * p.emb[i];
@@ -361,7 +361,7 @@ async function doSearch(input) {
     clearUrls();
     $('#sres').innerHTML = scored.map(x => card(x.p, (x.d * 100).toFixed(1))).join('');
   } catch (e) {
-    $('#sres').innerHTML = '<div class="msg">Error: ' + esc(e.message || e) + '<br>Internet on-la irukka-nu check pannunga (first time model download-ku venum).</div>';
+    $('#sres').innerHTML = '<div class="msg">Error: ' + esc(e.message || e) + '<br>Please check that your internet is on (it is needed to download the model the first time).</div>';
   }
 }
 
@@ -377,8 +377,8 @@ function fillSel(id, first, values) {
 }
 function render() {
   clearUrls();
-  fillSel('f_cat', 'Ella category', [...new Set(items.map(p => p.category).filter(Boolean))].sort());
-  fillSel('f_pur', 'Ella purity', [...new Set(items.map(p => p.purity).filter(Boolean))].sort());
+  fillSel('f_cat', 'All categories', [...new Set(items.map(p => p.category).filter(Boolean))].sort());
+  fillSel('f_pur', 'All purities', [...new Set(items.map(p => p.purity).filter(Boolean))].sort());
   const q = $('#flt').value.toLowerCase(), cat = $('#f_cat').value, pur = $('#f_pur').value, rt = $('#f_rate').value, sort = $('#f_sort').value;
   const list = items.filter(p => (p.head_name + ' ' + p.category).toLowerCase().includes(q)
     && (!cat || p.category === cat) && (!pur || p.purity === pur) && (!rt || rateOf(p) === rt));
@@ -395,7 +395,7 @@ function render() {
   else if (sort === 'high') list.sort(byNum(-1));
   else list.sort((a, b) => b.id - a.id);
   $('#count').textContent = list.length + ' / ' + items.length + ' products';
-  $('#list').innerHTML = list.length ? list.map(p => card(p)).join('') : '<div class="msg">Products illa. Add tab-la serkkunga, illa filter-a maathunga.</div>';
+  $('#list').innerHTML = list.length ? list.map(p => card(p)).join('') : '<div class="msg">No products found. Add one in the Add tab, or change the filter.</div>';
 }
 
 function resetForm() {
@@ -412,16 +412,16 @@ function edit(id) {
   $('#rate_type').value = rateOf(p);
   $('#photo').value = '';
   $('#aprev').src = URL.createObjectURL(p.photo); $('#aprev').classList.remove('hide');
-  $('#ftitle').textContent = 'Edit product (photo maatha venumna mattum pudhusa select pannunga)';
+  $('#ftitle').textContent = 'Edit product (select a new photo only if you want to change it)';
   show('add');
 }
 
 async function save() {
   const f = $('#photo').files[0];
-  if (!editId && !f) { $('#amsg').textContent = 'Photo select pannunga.'; return; }
+  if (!editId && !f) { $('#amsg').textContent = 'Please select a photo.'; return; }
   const data = {};
   FIELDS.forEach(k => data[k] = $('#' + k).value.trim());
-  $('#amsg').textContent = 'Save aagudhu...';
+  $('#amsg').textContent = 'Saving...';
   try {
     let rec;
     if (editId) {
@@ -438,12 +438,12 @@ async function save() {
     resetForm();
     $('#amsg').textContent = 'Saved ✓';
   } catch (e) {
-    $('#amsg').textContent = 'Error: ' + (e.message || e) + ' (photo-kku internet venum, first time model download aagum)';
+    $('#amsg').textContent = 'Error: ' + (e.message || e) + ' (photos need internet; the model downloads the first time)';
   }
 }
 
 async function delProduct(id) {
-  if (!confirm('Idha delete pannalaama?')) return;
+  if (!confirm('Delete this product?')) return;
   await delItem(id);
   load();
 }
@@ -462,7 +462,7 @@ function supCard(s) {
 function renderSuppliers() {
   const q = $('#sflt').value.toLowerCase();
   const list = suppliers.filter(s => ((s.full_name || '') + ' ' + (s.nickname || '')).toLowerCase().includes(q));
-  $('#slist').innerHTML = list.length ? list.map(supCard).join('') : '<div class="msg">Suppliers illa. Mela form-la serkkunga.</div>';
+  $('#slist').innerHTML = list.length ? list.map(supCard).join('') : '<div class="msg">No suppliers yet. Add one using the form above.</div>';
 }
 function resetSupForm() {
   supEditId = null;
@@ -478,7 +478,7 @@ function editSupplier(id) {
 }
 async function saveSupplier() {
   const full = $('#sup_full').value.trim(), nick = $('#sup_nick').value.trim();
-  if (!full) { $('#smsg').textContent = 'Full name type pannunga.'; return; }
+  if (!full) { $('#smsg').textContent = 'Please enter the full name.'; return; }
   try {
     const rec = { full_name: full, nickname: nick };
     if (supEditId) rec.id = supEditId;
@@ -489,7 +489,7 @@ async function saveSupplier() {
   } catch (e) { $('#smsg').textContent = 'Error: ' + (e.message || e); }
 }
 async function delSupplier(id) {
-  if (!confirm('Indha supplier-a delete pannalaama?')) return;
+  if (!confirm('Delete this supplier?')) return;
   await delSup(id);
   loadSuppliers();
 }
@@ -510,7 +510,7 @@ async function textSearch() {
   }).sort((a, b) => b.id - a.id);
   clearUrls();
   $('#sres').innerHTML = hit.length ? hit.map(p => card(p, null, true)).join('')
-    : '<div class="msg">Edhuvum kidaikala. Vera peyar-la try pannunga, illa photo upload pannunga.</div>';
+    : '<div class="msg">No matches found. Try another name, or search with a photo.</div>';
 }
 
 /* ---------- share ---------- */
@@ -562,14 +562,14 @@ async function doShare() {
     }
   } catch (e) { if (e && e.name === 'AbortError') return; }
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-  $('#shmsg').textContent = 'Photo auto-a anuppa mudiyala. Text mattum WhatsApp-ku pogudhu, photo-va neengale attach pannunga.';
+  $('#shmsg').textContent = 'The photo could not be attached automatically. Only the text goes to WhatsApp, so please attach the photo yourself.';
 }
 async function copyShare() {
   if (!sharing) return;
   try {
     await navigator.clipboard.writeText(shareText(sharing, sharePicked()));
-    $('#shmsg').textContent = 'Copy aachu ✓';
-  } catch { $('#shmsg').textContent = 'Copy aagala. Share button use pannunga.'; }
+    $('#shmsg').textContent = 'Copied ✓';
+  } catch { $('#shmsg').textContent = 'Could not copy. Please use the Share button.'; }
 }
 
 /* ---------- app lock (username + password) ---------- */
@@ -579,31 +579,31 @@ async function hashPw(pw, salt) {
 }
 const hasLogin = () => !!LS.get('sc_user') && !!LS.get('sc_pwh');
 function lockState() {
-  $('#lockstate').textContent = hasLogin() ? 'Login on-la irukku. Username: ' + LS.get('sc_user') : 'Login set pannala.';
+  $('#lockstate').textContent = hasLogin() ? 'Login is on. Username: ' + LS.get('sc_user') : 'No login set.';
   $('#pw0wrap').classList.toggle('hide', !hasLogin());
   $('#nu').value = LS.get('sc_user') || '';
 }
 async function checkPw(pw) { return (await hashPw(pw, LS.get('sc_pws') || '')) === LS.get('sc_pwh'); }
 async function saveLogin() {
   const msg = $('#lmsg'), u = $('#nu').value.trim(), a = $('#np1').value, b = $('#np2').value;
-  if (hasLogin() && !(await checkPw($('#pw0').value))) { msg.textContent = 'Ippo irukkura password thappu.'; return; }
-  if (u.length < 2) { msg.textContent = 'Username-ku kuraindhadhu 2 letters venum.'; return; }
-  if (a.length < 4) { msg.textContent = 'Password 4 characters-ku mela irukkanum.'; return; }
-  if (a !== b) { msg.textContent = 'Rendu password-um oththu varala.'; return; }
+  if (hasLogin() && !(await checkPw($('#pw0').value))) { msg.textContent = 'Current password is wrong.'; return; }
+  if (u.length < 2) { msg.textContent = 'Username must be at least 2 characters.'; return; }
+  if (a.length < 4) { msg.textContent = 'Password must be at least 4 characters.'; return; }
+  if (a !== b) { msg.textContent = 'The two passwords do not match.'; return; }
   try {
     const salt = Array.from(crypto.getRandomValues(new Uint8Array(8))).join('');
     const hash = await hashPw(a, salt);
-    if (!LS.set('sc_pws', salt) || !LS.set('sc_pwh', hash) || !LS.set('sc_user', u)) throw new Error('Browser-la login save panna mudiyala');
+    if (!LS.set('sc_pws', salt) || !LS.set('sc_pwh', hash) || !LS.set('sc_user', u)) throw new Error('Could not save the login in this browser');
     ['pw0', 'np1', 'np2'].forEach(i => $('#' + i).value = '');
-    msg.textContent = 'Login save aachu ✓ Password-a marakkaadheenga.';
+    msg.textContent = 'Login saved ✓ Do not forget your password.';
   } catch (e) { msg.textContent = 'Error: ' + (e.message || e); }
   lockState();
 }
 async function removeLogin() {
   if (!hasLogin()) return;
-  if (!(await checkPw($('#pw0').value))) { $('#lmsg').textContent = 'Ippo irukkura password thappu.'; return; }
+  if (!(await checkPw($('#pw0').value))) { $('#lmsg').textContent = 'Current password is wrong.'; return; }
   LS.del('sc_user'); LS.del('sc_pwh'); LS.del('sc_pws');
-  $('#pw0').value = ''; $('#lmsg').textContent = 'Login remove aachu.';
+  $('#pw0').value = ''; $('#lmsg').textContent = 'Login removed.';
   lockState();
 }
 function doLock() {
@@ -612,13 +612,13 @@ function doLock() {
   setTimeout(() => $('#lg_user').focus(), 50);
 }
 function lockNow() {
-  if (!hasLogin()) { $('#lmsg').textContent = 'Munnadi login set pannunga.'; return; }
+  if (!hasLogin()) { $('#lmsg').textContent = 'Please set a login first.'; return; }
   doLock();
 }
 let fails = 0, waitUntil = 0;
 async function unlock() {
   const now = Date.now();
-  if (now < waitUntil) { $('#lockmsg').textContent = Math.ceil((waitUntil - now) / 1000) + ' second wait pannunga.'; return; }
+  if (now < waitUntil) { $('#lockmsg').textContent = 'Please wait ' + Math.ceil((waitUntil - now) / 1000) + ' seconds.'; return; }
   const u = $('#lg_user').value.trim().toLowerCase(), pw = $('#lg_pass').value;
   const ok = u === (LS.get('sc_user') || '').toLowerCase() && await checkPw(pw);
   if (ok) {
@@ -627,8 +627,8 @@ async function unlock() {
     return;
   }
   $('#lg_pass').value = '';
-  if (++fails >= 5) { fails = 0; waitUntil = Date.now() + 30000; $('#lockmsg').textContent = 'Romba thadava thappu. 30 second wait pannunga.'; }
-  else $('#lockmsg').textContent = 'Username illa password thappu.';
+  if (++fails >= 5) { fails = 0; waitUntil = Date.now() + 30000; $('#lockmsg').textContent = 'Too many wrong attempts. Please wait 30 seconds.'; }
+  else $('#lockmsg').textContent = 'Wrong username or password.';
 }
 let hiddenAt = 0, picking = false;
 document.addEventListener('click', e => {
@@ -647,7 +647,7 @@ const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(
 async function exportBackup() {
   const all = await getAll();
   const sups = await getSups();
-  if (!all.length && !sups.length) { $('#bmsg').textContent = 'Backup edukka data illa.'; return; }
+  if (!all.length && !sups.length) { $('#bmsg').textContent = 'Nothing to back up yet.'; return; }
   const products = [];
   for (const p of all) {
     const o = {};
@@ -663,12 +663,12 @@ async function exportBackup() {
   a.href = URL.createObjectURL(b);
   a.download = 'silver-backup-' + new Date().toISOString().slice(0, 10) + '.json';
   document.body.appendChild(a); a.click(); a.remove();
-  $('#bmsg').textContent = products.length + ' products, ' + sups.length + ' suppliers backup aachu. File-a Google Drive / WhatsApp-la safe-a vechukonga.';
+  $('#bmsg').textContent = products.length + ' products, ' + sups.length + ' suppliers backed up. Keep the file somewhere safe, such as Google Drive or WhatsApp.';
 }
 
 async function importBackup(input) {
   const f = input.files[0]; if (!f) return;
-  $('#bmsg').textContent = 'Restore aagudhu...';
+  $('#bmsg').textContent = 'Restoring...';
   try {
     const data = JSON.parse(await f.text());
     const prods = Array.isArray(data) ? data : (data.products || []);
@@ -682,7 +682,7 @@ async function importBackup(input) {
       await putItem(rec);
     }
     for (const s of sups) await putSup({ full_name: s.full_name || '', nickname: s.nickname || '' });
-    $('#bmsg').textContent = prods.length + ' products, ' + sups.length + ' suppliers restore aachu ✓';
+    $('#bmsg').textContent = prods.length + ' products, ' + sups.length + ' suppliers restored ✓';
   } catch (e) {
     $('#bmsg').textContent = 'Error: ' + (e.message || e);
   }
