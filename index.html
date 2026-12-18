@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silver Catalog</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c1f24;--mut:#6b7280;--acc:#475569;--line:#e5e7eb}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--ink:#eceef1;--mut:#9aa1ad;--acc:#64748b;--line:#2b3038}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 16px 8px;font-weight:600;font-size:18px;max-width:720px;margin:auto}
+nav{display:flex;gap:6px;padding:6px 12px 10px;position:sticky;top:0;background:var(--bg);max-width:720px;margin:auto;z-index:2}
+nav button{flex:1;padding:10px 4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font-size:14px}
+nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{padding:0 12px 40px;max-width:720px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:12px}
+img.p{width:96px;height:96px;object-fit:cover;border-radius:8px;flex:none}
+img.prev{width:100%;max-height:260px;object-fit:contain;border-radius:8px;margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.f{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
+.btn{padding:12px 16px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-size:16px;width:100%;margin-top:14px}
+.btn.s{background:transparent;color:var(--acc);border:1px solid var(--line);width:auto;padding:6px 12px;font-size:14px;margin:10px 8px 0 0}
+.kv{font-size:14px;line-height:1.6}
+.kv b{color:var(--mut);font-weight:500}
+.score{font-size:12px;color:var(--mut)}
+.msg{color:var(--mut);font-size:14px;padding:6px 2px}
+#status{max-width:720px;margin:auto;padding:0 14px 6px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>Silver Catalog</header>
+<nav>
+  <button id="t-search" class="on" onclick="show('search')">Search</button>
+  <button id="t-add" onclick="show('add')">Add</button>
+  <button id="t-all" onclick="show('all')">All</button>
+  <button id="t-backup" onclick="show('backup')">Backup</button>
+</nav>
+<div id="status" class="msg"></div>
+<main>
+
+<section id="search">
+  <div class="card">
+    <label>Product photo upload pannunga / edunga</label>
+    <input id="sq" class="f" type="file" accept="image/*" onchange="doSearch(this)">
+  </div>
+  <img id="sprev" class="prev hide">
+  <div id="sres"></div>
+</section>
+
+<section id="add" class="hide">
+  <div class="card">
+    <h3 id="ftitle" style="margin:0 0 4px">New product</h3>
+    <img id="aprev" class="prev hide">
+    <label>Photo</label>
+    <input id="photo" class="f" type="file" accept="image/*" onchange="prev(this)">
+    <label>Head name</label><input id="head_name" class="f">
+    <label>Category</label><input id="category" class="f">
+    <label>Labour charges</label><input id="labour" class="f">
+    <label>Wastage</label><input id="wastage" class="f">
+    <label>Lumpsum</label><input id="lumpsum" class="f">
+    <button class="btn" onclick="save()">Save</button>
+    <button class="btn s" style="margin-top:10px" onclick="resetForm()">Clear</button>
+    <div id="amsg" class="msg"></div>
+  </div>
+</section>
+
+<section id="all" class="hide">
+  <input id="flt" class="f" placeholder="Head name / category filter" oninput="render()" style="margin-bottom:12px">
+  <div id="list"></div>
+</section>
+
+<section id="backup" class="hide">
+  <div class="card">
+    <h3 style="margin:0 0 6px">Backup</h3>
+    <div class="msg">Data ellam indha phone-oda browser-la thaan save aagudhu. Browser data clear pannina, illa phone maathina data poidum. Adhanaala ippo-ippo backup edunga.</div>
+    <button class="btn" onclick="exportBackup()">Backup download</button>
+    <label style="margin-top:18px">Backup file restore (ippo irukkura products-oda serthu add aagum)</label>
+    <input id="imp" class="f" type="file" accept=".json,application/json" onchange="importBackup(this)">
+    <div id="bmsg" class="msg"></div>
+  </div>
+</section>
+
+</main>
+
+<script type="module">
+import { AutoProcessor, CLIPVisionModelWithProjection, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+env.allowLocalModels = false;
+
+const $ = s => document.querySelector(s);
+const tabs = ['search','add','all','backup'];
+const FIELDS = ['head_name','category','labour','wastage','lumpsum'];
+let items = [], editId = null, urls = [];
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const setStatus = t => { $('#status').textContent = t || ''; };
+
+/* ---------- storage (IndexedDB) ---------- */
+const dbp = new Promise((res, rej) => {
+  const r = indexedDB.open('silver-catalog', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('products', { keyPath: 'id', autoIncrement: true });
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+function tx(mode, fn) {
+  return dbp.then(db => new Promise((res, rej) => {
+    const t = db.transaction('products', mode);
+    const req = fn(t.objectStore('products'));
+    t.oncomplete = () => res(req && req.result);
+    t.onerror = t.onabort = () => rej(t.error);
+  }));
+}
+const getAll = () => tx('readonly', s => s.getAll());
+const putItem = p => tx('readwrite', s => s.put(p));
+const delItem = id => tx('readwrite', s => s.delete(id));
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ---------- image model ---------- */
+let modelP = null;
+function loadModel() {
+  if (!modelP) {
+    modelP = (async () => {
+      const id = 'Xenova/clip-vit-base-patch32';
+      const cb = p => { if (p.status === 'progress') setStatus('Model download aagudhu: ' + Math.round(p.progress) + '% (first time mattum)'); };
+      const processor = await AutoProcessor.from_pretrained(id, { progress_callback: cb });
+      const model = await CLIPVisionModelWithProjection.from_pretrained(id, { progress_callback: cb });
+      setStatus('');
+      return { processor, model };
+    })().catch(e => { modelP = null; setStatus(''); throw e; });
+  }
+  return modelP;
+}
+
+async function prepImage(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { bmp = await createImageBitmap(file); }
+  const s = Math.min(1, 768 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s);
+  c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+}
+
+async function embed(blob) {
+  const { processor, model } = await loadModel();
+  const img = await RawImage.fromBlob(blob);
+  const inputs = await processor(img);
+  const { image_embeds } = await model(inputs);
+  const v = Float32Array.from(image_embeds.data);
+  let n = 0; for (const x of v) n += x * x;
+  n = Math.sqrt(n) || 1;
+  for (let i = 0; i < v.length; i++) v[i] /= n;
+  return v;
+}
+
+/* ---------- UI ---------- */
+function show(t) {
+  tabs.forEach(x => { $('#' + x).classList.toggle('hide', x !== t); $('#t-' + x).classList.toggle('on', x === t); });
+  if (t === 'all') load();
+}
+
+function photoUrl(blob) { const u = URL.createObjectURL(blob); urls.push(u); return u; }
+function clearUrls() { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; }
+
+function card(p, score) {
+  return `<div class="card"><div class="row">
+    <img class="p" src="${photoUrl(p.photo)}">
+    <div class="kv">
+      <div style="font-weight:600;font-size:16px">${esc(p.head_name)}</div>
+      ${score != null ? `<div class="score">Match ${score}%</div>` : ''}
+      <div><b>Category:</b> ${esc(p.category)}</div>
+      <div><b>Labour:</b> ${esc(p.labour)}</div>
+      <div><b>Wastage:</b> ${esc(p.wastage)}</div>
+      <div><b>Lumpsum:</b> ${esc(p.lumpsum)}</div>
+    </div></div>
+    ${score == null ? `<button class="btn s" onclick="edit(${p.id})">Edit</button><button class="btn s" onclick="delProduct(${p.id})">Delete</button>` : ''}
+  </div>`;
+}
+
+function showPrev(input, imgEl) {
+  const f = input.files[0];
+  if (!f) { imgEl.classList.add('hide'); return; }
+  imgEl.src = URL.createObjectURL(f);
+  imgEl.classList.remove('hide');
+}
+function prev(input) { showPrev(input, $('#aprev')); }
+
+async function doSearch(input) {
+  showPrev(input, $('#sprev'));
+  const f = input.files[0]; if (!f) return;
+  $('#sres').innerHTML = '<div class="msg">Theduren...</div>';
+  try {
+    const all = await getAll();
+    if (!all.length) { $('#sres').innerHTML = '<div class="msg">Innum products add pannala.</div>'; return; }
+    const q = await embed(await prepImage(f));
+    const scored = all.map(p => {
+      let d = 0; for (let i = 0; i < q.length; i++) d += q[i] * p.emb[i];
+      return { p, d };
+    }).sort((a, b) => b.d - a.d).slice(0, 3);
+    clearUrls();
+    $('#sres').innerHTML = scored.map(x => card(x.p, (x.d * 100).toFixed(1))).join('');
+  } catch (e) {
+    $('#sres').innerHTML = '<div class="msg">Error: ' + esc(e.message || e) + '<br>Internet on-la irukka-nu check pannunga (first time model download-ku venum).</div>';
+  }
+}
+
+async function load() { items = (await getAll()).sort((a, b) => b.id - a.id); render(); }
+function render() {
+  clearUrls();
+  const q = $('#flt').value.toLowerCase();
+  const list = items.filter(p => (p.head_name + ' ' + p.category).toLowerCase().includes(q));
+  $('#list').innerHTML = list.length ? list.map(p => card(p)).join('') : '<div class="msg">Products illa.</div>';
+}
+
+function resetForm() {
+  editId = null;
+  FIELDS.forEach(k => $('#' + k).value = '');
+  $('#photo').value = ''; $('#aprev').classList.add('hide');
+  $('#ftitle').textContent = 'New product'; $('#amsg').textContent = '';
+}
+
+function edit(id) {
+  const p = items.find(x => x.id === id); if (!p) return;
+  editId = id;
+  FIELDS.forEach(k => $('#' + k).value = p[k] || '');
+  $('#photo').value = '';
+  $('#aprev').src = URL.createObjectURL(p.photo); $('#aprev').classList.remove('hide');
+  $('#ftitle').textContent = 'Edit product (photo maatha venumna mattum pudhusa select pannunga)';
+  show('add');
+}
+
+async function save() {
+  const f = $('#photo').files[0];
+  if (!editId && !f) { $('#amsg').textContent = 'Photo select pannunga.'; return; }
+  const data = {};
+  FIELDS.forEach(k => data[k] = $('#' + k).value.trim());
+  $('#amsg').textContent = 'Save aagudhu...';
+  try {
+    let rec;
+    if (editId) {
+      const old = items.find(x => x.id === editId);
+      rec = { ...old, ...data };
+    } else {
+      rec = { ...data };
+    }
+    if (f) {
+      rec.photo = await prepImage(f);
+      rec.emb = await embed(rec.photo);
+    }
+    await putItem(rec);
+    resetForm();
+    $('#amsg').textContent = 'Saved ✓';
+  } catch (e) {
+    $('#amsg').textContent = 'Error: ' + (e.message || e) + ' (photo-kku internet venum, first time model download aagum)';
+  }
+}
+
+async function delProduct(id) {
+  if (!confirm('Idha delete pannalaama?')) return;
+  await delItem(id);
+  load();
+}
+
+/* ---------- backup ---------- */
+const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+
+async function exportBackup() {
+  const all = await getAll();
+  if (!all.length) { $('#bmsg').textContent = 'Backup edukka products illa.'; return; }
+  const out = [];
+  for (const p of all) {
+    const o = {};
+    FIELDS.forEach(k => o[k] = p[k]);
+    o.photo = await blobToDataURL(p.photo);
+    o.emb = Array.from(p.emb);
+    out.push(o);
+  }
+  const b = new Blob([JSON.stringify(out)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = 'silver-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  $('#bmsg').textContent = out.length + ' products backup aachu. File-a Google Drive / WhatsApp-la safe-a vechukonga.';
+}
+
+async function importBackup(input) {
+  const f = input.files[0]; if (!f) return;
+  $('#bmsg').textContent = 'Restore aagudhu...';
+  try {
+    const arr = JSON.parse(await f.text());
+    for (const o of arr) {
+      const rec = {};
+      FIELDS.forEach(k => rec[k] = o[k] || '');
+      rec.photo = await (await fetch(o.photo)).blob();
+      rec.emb = Float32Array.from(o.emb);
+      await putItem(rec);
+    }
+    $('#bmsg').textContent = arr.length + ' products restore aachu ✓';
+  } catch (e) {
+    $('#bmsg').textContent = 'Error: ' + (e.message || e);
+  }
+  input.value = '';
+}
+
+Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup });
+</script>
+</body>
+</html>
