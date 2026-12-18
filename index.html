@@ -120,6 +120,8 @@ img.prev{display:block;width:100%;max-height:260px;object-fit:contain;border-rad
     <label>Purity</label><input id="purity" class="f">
     <label>Labour charges</label><input id="labour" class="f">
     <label>Wastage</label><input id="wastage" class="f">
+    <label>Rate type</label>
+    <select id="rate_type" class="f"><option value="">Select pannunga</option><option value="Pcs rate">Pcs rate</option><option value="Weight rate">Weight rate</option></select>
     <label>Lumpsum</label><input id="lumpsum" class="f">
     <button class="btn" onclick="save()">Save</button>
     <button class="btn s" style="margin-top:10px" onclick="resetForm()">Clear</button>
@@ -172,7 +174,8 @@ env.allowLocalModels = false;
 
 const $ = s => document.querySelector(s);
 const tabs = ['search','add','all','suppliers','backup'];
-const FIELDS = ['head_name','category','purity','labour','wastage','lumpsum'];
+const FIELDS = ['head_name','category','purity','labour','wastage','rate_type','lumpsum'];
+const rateOf = o => o.rate_type || (o.pcs_rate ? 'Pcs rate' : o.weight_rate ? 'Weight rate' : '');
 let items = [], editId = null, urls = [];
 let suppliers = [], supEditId = null;
 
@@ -263,7 +266,7 @@ function card(p, score) {
       ${score != null ? `<div class="stamp"><b>${Math.round(score)}%</b><small>match</small></div>` : ''}</div>
     <div class="kv">
       <div class="nm">${esc(p.head_name)}</div>
-      ${lr('Category', p.category)}${lr('Purity', p.purity)}${lr('Labour', p.labour)}${lr('Wastage', p.wastage)}${lr('Lumpsum', p.lumpsum, 'big')}
+      ${lr('Category', p.category)}${lr('Purity', p.purity)}${lr('Labour', p.labour)}${lr('Wastage', p.wastage)}${lr('Rate', rateOf(p))}${lr('Lumpsum', p.lumpsum, 'big')}
     </div></div>
     ${score == null ? `<div class="acts"><button class="btn s" onclick="edit(${p.id})">Edit</button><button class="btn s" onclick="delProduct(${p.id})">Delete</button></div>` : ''}
   </div>`;
@@ -315,6 +318,7 @@ function edit(id) {
   const p = items.find(x => x.id === id); if (!p) return;
   editId = id;
   FIELDS.forEach(k => $('#' + k).value = p[k] || '');
+  $('#rate_type').value = rateOf(p);
   $('#photo').value = '';
   $('#aprev').src = URL.createObjectURL(p.photo); $('#aprev').classList.remove('hide');
   $('#ftitle').textContent = 'Edit product (photo maatha venumna mattum pudhusa select pannunga)';
@@ -410,6 +414,7 @@ async function exportBackup() {
   for (const p of all) {
     const o = {};
     FIELDS.forEach(k => o[k] = p[k] || '');
+    o.rate_type = rateOf(p);
     o.photo = await blobToDataURL(p.photo);
     o.emb = Array.from(p.emb);
     products.push(o);
@@ -433,6 +438,7 @@ async function importBackup(input) {
     for (const o of prods) {
       const rec = {};
       FIELDS.forEach(k => rec[k] = o[k] || '');
+      rec.rate_type = rateOf(o);
       rec.photo = await (await fetch(o.photo)).blob();
       rec.emb = Float32Array.from(o.emb);
       await putItem(rec);
