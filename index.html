@@ -278,6 +278,28 @@ html[data-theme="light"]{--mark:#770d04}
 .lock-ta{font-size:18px;margin:2px 0 24px}
 .lockbox h2{margin-bottom:0}
 
+
+/* settings list */
+.sh{font:400 28px var(--serif);margin:4px 2px 16px}
+.slist{display:flex;flex-direction:column;gap:10px}
+.srow{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:left;border:1px solid var(--tag-line);border-radius:18px;background:var(--tag);color:var(--tag-ink);cursor:pointer;box-shadow:var(--shadow);font:inherit}
+.srow .sic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--field);border:1px solid var(--tag-line);color:var(--accent-ink)}
+.srow .sic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.srow .stx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.srow b{font-weight:600;font-size:16px}
+.srow small{font-size:13px;color:var(--tag-mut)}
+.srow .chev{color:var(--tag-mut);font-size:26px;line-height:1}
+.srow.warn .sic{color:var(--garnet);border-color:var(--garnet)}
+.srow.warn small{color:var(--garnet)}
+.back{display:inline-flex;align-items:center;margin:0 0 10px -4px;padding:8px 12px 8px 6px;border:0;background:none;color:var(--accent-ink);font:600 16px var(--sans);cursor:pointer}
+.banner{display:flex;align-items:center;gap:12px;margin:0 0 22px;padding:12px 14px;border-radius:18px;border:1px solid var(--garnet);background:var(--tag);box-shadow:0 0 24px -10px var(--garnet)}
+.banner .bi{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--field);color:var(--garnet)}
+.banner .bi svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.banner .bt{flex:1;min-width:0;display:flex;flex-direction:column}
+.banner .bt b{font-size:15px}
+.banner .bt small{font-size:12.5px;color:var(--tag-mut)}
+.ndot{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px;border-radius:50%;background:var(--hot);box-shadow:0 0 8px var(--hot)}
+
 /* ===== computer screens: sidebar layout, wider grids, centered dialogs ===== */
 .om{display:none}
 @media (hover:hover) and (pointer:fine){.ot{display:none}.om{display:inline}}
@@ -315,7 +337,8 @@ html[data-theme="light"]{--mark:#770d04}
   .stats{grid-column:2;grid-row:2;grid-template-columns:1fr;gap:12px;margin:18px 0 20px;align-self:stretch;align-content:space-between}
   .stats button{flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;padding:18px 22px;font-size:15px}
   .stats b{font-size:34px;min-width:56px;text-align:center}
-  #recent{grid-column:1/-1;grid-row:3}
+  #bkbanner{grid-column:1/-1;grid-row:3}
+  #recent{grid-column:1/-1;grid-row:4}
   .gc.mini{width:180px}
   #sres{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:0 18px;align-items:start}
   #sres>.rowhead,#sres>.empty,#sres>.btn,#sres>.msg{grid-column:1/-1}
@@ -333,8 +356,8 @@ html[data-theme="light"]{--mark:#770d04}
   #slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
   #slist .card{margin:0}
   #slist .empty{grid-column:1/-1}
-  #backup{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-  #backup .card{margin:0}
+  #backup{max-width:720px;margin:0 auto}
+  .ndot{top:50%;left:auto;right:16px;transform:translateY(-50%)}
 
   /* sheets become centered dialogs */
   .sheet{align-items:center;padding:24px}
@@ -380,6 +403,11 @@ html[data-theme="light"]{--mark:#770d04}
       <button onclick="show('all')"><b id="st-prod">0</b>Products</button>
       <button onclick="show('all')"><b id="st-cat">0</b>Categories</button>
       <button onclick="show('suppliers')"><b id="st-sup">0</b>Suppliers</button>
+    </div>
+    <div id="bkbanner" class="banner hide">
+      <span class="bi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 19h16"/></svg></span>
+      <div class="bt"><b>Time to back up</b><small id="bk-text"></small></div>
+      <button class="btn s" onclick="goSetting('data')">Back up</button>
     </div>
     <div id="recent" class="hide">
       <div class="rowhead"><h2>Recently added</h2><button onclick="show('all')">View all</button></div>
@@ -456,11 +484,17 @@ html[data-theme="light"]{--mark:#770d04}
 </section>
 
 <section id="backup" class="hide">
-  <div id="installcard" class="card hide">
-    <h3>Install app</h3>
-    <div class="msg">Install Silver Store on your phone like a normal app. It opens full screen with its own icon.</div>
-    <button class="btn" onclick="installApp()">Install app</button>
+  <div id="setHome">
+    <h2 class="sh">Settings</h2>
+    <div class="slist">
+      <button id="row-data" class="srow" onclick="openSetting('data')"><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 19h16"/></svg></span><span class="stx"><b>Backup and restore</b><small id="sub-data"></small></span><span class="chev">&rsaquo;</span></button>
+      <button class="srow" onclick="openSetting('login')"><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="stx"><b>Login and security</b><small id="sub-login"></small></span><span class="chev">&rsaquo;</span></button>
+      <button id="installcard" class="srow hide" onclick="installApp()"><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span class="stx"><b>Install app</b><small>Add to your home screen, works without internet</small></span><span class="chev">&rsaquo;</span></button>
+      <button class="srow" onclick="toggleTheme()"><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></span><span class="stx"><b>Appearance</b><small id="sub-theme"></small></span><span class="chev">&rsaquo;</span></button>
+    </div>
   </div>
+  <div id="setData" class="hide">
+    <button class="back" onclick="openSetting('')">&lsaquo; Settings</button>
   <div class="card">
     <h3>Backup</h3>
     <div class="msg">All your data is saved only in this device's browser. If you clear the browser data or change your phone, the data will be lost. So take a backup regularly.</div>
@@ -469,6 +503,9 @@ html[data-theme="light"]{--mark:#770d04}
     <input id="imp" class="f" type="file" accept=".json,application/json" onchange="importBackup(this)">
     <div id="bmsg" class="msg"></div>
   </div>
+  </div>
+  <div id="setLogin" class="hide">
+    <button class="back" onclick="openSetting('')">&lsaquo; Settings</button>
   <div class="card">
     <h3>Login</h3>
     <div id="lockstate" class="msg"></div>
@@ -483,6 +520,7 @@ html[data-theme="light"]{--mark:#770d04}
     </div>
     <div id="lmsg" class="msg"></div>
     <div class="msg">If you forget the password, the app cannot be opened. So take a Backup download before setting a login. The username and password are not saved in the backup file.</div>
+  </div>
   </div>
 </section>
 
@@ -527,7 +565,7 @@ html[data-theme="light"]{--mark:#770d04}
   <button id="t-add" onclick="openAdd('product')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button>
   <button id="t-all" onclick="show('all')"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>All</button>
   <button id="t-suppliers" onclick="show('suppliers')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4.5-6 8-6s7 2 8 6"/></svg>Suppliers</button>
-  <button id="t-backup" onclick="show('backup')"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 19h16"/></svg>Backup</button>
+  <button id="t-backup" onclick="show('backup')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings<i class="ndot hide"></i></button>
 </nav>
 
 <script type="module">
@@ -547,6 +585,7 @@ const FIELDS = ['head_name','category','purity','labour','wastage','rate_type','
 const rateOf = o => o.rate_type || (o.pcs_rate ? 'Pcs rate' : o.weight_rate ? 'Weight rate' : '');
 let items = [], editId = null, urls = [];
 let suppliers = [], supEditId = null;
+let prodCount = 0;
 let viewMode = 'grid';
 const known = new Map();
 // Photo search: how strict to be (cosine similarity, 1.0 = identical)
@@ -661,6 +700,7 @@ function show(t, fromPop) {
   tabs.forEach(x => { $('#' + x).classList.toggle('hide', x !== t); $('#t-' + x).classList.toggle('on', x === t); });
   if (t === 'all') { const l = $('#list'); l.dataset.enter = '1'; setTimeout(() => delete l.dataset.enter, 1000); load(); }
   if (t === 'suppliers') loadSuppliers();
+  if (t === 'backup') openSetting('');
 }
 
 function photoUrl(blob) { const u = URL.createObjectURL(blob); urls.push(u); return u; }
@@ -757,6 +797,7 @@ async function refreshCount() {
     $('#st-prod').textContent = n;
     $('#st-cat').textContent = new Set(all.map(p => (p.category || '').trim().toLowerCase()).filter(Boolean)).size;
     $('#st-sup').textContent = sups.length;
+    prodCount = n; refreshSettings();
     stripUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
     const recent = [...all].sort((a, b) => b.id - a.id).slice(0, 8);
     $('#recent').classList.toggle('hide', !recent.length);
@@ -787,6 +828,7 @@ function toggleTheme() {
   const d = document.documentElement, next = d.dataset.theme === 'light' ? 'midnight' : 'light';
   d.dataset.theme = next; LS.set('sc_theme', next);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = next === 'light' ? '#eef0f4' : '#05070f';
+  refreshSettings();
 }
 function swipeClose(id, closeFn) {
   const box = $('#' + id).querySelector('.sheetbox');
@@ -821,6 +863,26 @@ async function installApp() {
   installEvt = null; $('#installcard').classList.add('hide');
 }
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+function openSetting(n) {
+  $('#setHome').classList.toggle('hide', !!n);
+  $('#setData').classList.toggle('hide', n !== 'data');
+  $('#setLogin').classList.toggle('hide', n !== 'login');
+  window.scrollTo(0, 0);
+}
+function goSetting(n) { show('backup'); openSetting(n); }
+function refreshSettings() {
+  const ts = +LS.get('sc_lastbackup') || 0;
+  const days = ts ? Math.floor((Date.now() - ts) / 86400000) : null;
+  const when = !ts ? 'never' : days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
+  const due = prodCount > 0 && (!ts || days >= 7);
+  $('#sub-data').textContent = ts ? 'Last backup ' + when : 'No backup taken yet';
+  $('#sub-login').textContent = hasLogin() ? 'On, username ' + LS.get('sc_user') : 'Not set';
+  $('#sub-theme').textContent = document.documentElement.dataset.theme === 'light' ? 'Light' : 'Midnight';
+  $('#row-data').classList.toggle('warn', due);
+  $('#bkbanner').classList.toggle('hide', !due);
+  $('#bk-text').textContent = ts ? 'Last backup ' + when + '. Keep your data safe.' : 'You have not taken a backup yet.';
+  $('#t-backup .ndot').classList.toggle('hide', !due);
+}
 function toggleFilters() {
   const open = $('#all').classList.toggle('fopen');
   $('#v-filter').classList.toggle('on', open);
@@ -1076,6 +1138,7 @@ function lockState() {
   $('#lockstate').textContent = hasLogin() ? 'Login is on. Username: ' + LS.get('sc_user') : 'No login set.';
   $('#pw0wrap').classList.toggle('hide', !hasLogin());
   $('#nu').value = LS.get('sc_user') || '';
+  refreshSettings();
 }
 async function checkPw(pw) { return (await hashPw(pw, LS.get('sc_pws') || '')) === LS.get('sc_pwh'); }
 async function saveLogin() {
@@ -1158,6 +1221,8 @@ async function exportBackup() {
   a.download = 'silver-backup-' + new Date().toISOString().slice(0, 10) + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   $('#bmsg').textContent = products.length + ' products, ' + sups.length + ' suppliers backed up. Keep the file somewhere safe, such as Google Drive or WhatsApp.';
+  LS.set('sc_lastbackup', String(Date.now()));
+  refreshSettings();
 }
 
 async function importBackup(input) {
@@ -1198,7 +1263,7 @@ document.querySelectorAll('.strip, .chipsrow').forEach(el => el.addEventListener
 refreshCount();
 lockState();
 setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 500); }, reduced ? 150 : 1150);
-Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, installApp, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
+Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, installApp, openSetting, goSetting, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
 </script>
 </body>
 </html>
