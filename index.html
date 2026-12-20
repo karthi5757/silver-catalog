@@ -277,6 +277,82 @@ html[data-theme="light"]{--mark:#770d04}
 .sp-ta{font-size:20px;margin-top:-8px}
 .lock-ta{font-size:18px;margin:2px 0 24px}
 .lockbox h2{margin-bottom:0}
+
+/* ===== computer screens: sidebar layout, wider grids, centered dialogs ===== */
+.om{display:none}
+@media (hover:hover) and (pointer:fine){.ot{display:none}.om{display:inline}}
+.drop.drag{border-color:var(--glow);border-style:solid;box-shadow:0 0 0 1px var(--glow),0 0 26px rgba(157,180,255,.45)}
+@media (hover:hover) and (pointer:fine){
+  .gc{transition:transform .25s cubic-bezier(.2,.9,.3,1),box-shadow .25s}
+  .gc:hover{transform:translateY(-5px);box-shadow:0 0 0 1px rgba(157,180,255,.35),0 24px 36px -18px rgba(0,0,0,.95)}
+  .btn:hover{filter:brightness(1.07)}
+  .btn.s:hover,.cc:hover,.stats button:hover,.seg button:hover,.iconbtn:hover{border-color:var(--glow)}
+  .stats button:hover{transform:translateY(-2px)}
+  .stats button{transition:transform .2s,border-color .2s}
+  nav button:hover{color:#fff}
+}
+@media(min-width:900px){
+  body{padding-left:248px}
+  nav{left:0;top:0;bottom:0;transform:none;width:248px;max-width:none;flex-direction:column;justify-content:flex-start;gap:4px;
+    padding:96px 14px 24px;border-radius:0;box-shadow:none;border-right:1px solid rgba(255,255,255,.1)}
+  nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;padding:13px 16px;border-radius:14px;font-size:15px;transition:background .15s,color .15s}
+  nav button:hover{background:rgba(255,255,255,.07)}
+  nav button.on{background:rgba(255,255,255,.1)}
+  nav button.on::before{top:24%;bottom:24%;left:0;right:auto;width:3px;height:auto;border-radius:0 3px 3px 0}
+  .top{justify-content:flex-end;padding:16px max(32px,calc((100% - 1120px)/2 + 32px))}
+  .top .brand{position:fixed;left:24px;top:24px;z-index:7;--mark:var(--silver-dark)}
+  .top .brand h1{background:var(--silver-dark);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+  #status{max-width:1120px;padding:10px 32px 0}
+  main{max-width:1120px;padding:28px 32px 64px}
+  #toast{bottom:28px;left:calc(50% + 124px)}
+  .chip{display:block}
+
+  /* Home: camera on the left, numbers on the right, recent items full width */
+  #search{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 24px;align-items:start}
+  #search .searchbar{grid-column:1/-1}
+  #search .drop.hero{grid-column:1;grid-row:2;min-height:260px;margin:18px 0 20px}
+  #homex{display:contents}
+  .stats{grid-column:2;grid-row:2;grid-template-columns:1fr;gap:12px;margin:18px 0 20px;align-self:stretch;align-content:space-between}
+  .stats button{flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;padding:18px 22px;font-size:15px}
+  .stats b{font-size:34px;min-width:56px;text-align:center}
+  #recent{grid-column:1/-1;grid-row:3}
+  .gc.mini{width:180px}
+  #sres{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:0 18px;align-items:start}
+  #sres>.rowhead,#sres>.empty,#sres>.btn,#sres>.msg{grid-column:1/-1}
+
+  /* All: always-visible filters, bigger grid */
+  .fseg{display:none}
+  #all .fgrid{display:grid;grid-template-columns:repeat(4,1fr)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  #list:not(.grid){display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:16px;align-items:start}
+  #list:not(.grid) .card{margin:0}
+  .toolbar{margin-bottom:14px}
+
+  /* Add, Suppliers, Backup */
+  #add{max-width:780px;margin:0 auto}
+  #slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
+  #slist .card{margin:0}
+  #slist .empty{grid-column:1/-1}
+  #backup{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  #backup .card{margin:0}
+
+  /* sheets become centered dialogs */
+  .sheet{align-items:center;padding:24px}
+  .sheetbox{max-width:520px;max-height:88vh;border-radius:24px;border:1px solid var(--line2);padding:20px}
+  #detail .sheetbox{max-width:920px}
+  .grab{display:none}
+  #detail .card.big{padding-top:22px}
+  #detail .card.big .row{flex-direction:row;gap:30px;align-items:flex-start}
+  #detail .card.big .ph{flex:0 0 46%;align-self:flex-start}
+  #detail .card.big .fr img{aspect-ratio:1/1}
+  #detail .card.big .kv{padding-right:14px}
+  #detail .card.big .nm{font-size:28px}
+  #detail .led{font-size:16px;margin-top:11px}
+  #detail .led.big{font-size:17px}
+  #detail .led.big b{font-size:26px}
+  .stamp{right:-8px;bottom:-8px}
+}
+@media(min-width:1500px){main,#status{max-width:1280px}.top{padding-inline:max(32px,calc((100% - 1280px)/2 + 32px))}.grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
 </style>
 </head>
 <body>
@@ -295,7 +371,7 @@ html[data-theme="light"]{--mark:#770d04}
   <label class="drop hero">
     <img id="sprev" class="hide" alt="">
     <span class="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
-    <b>Search by photo</b><small>Snap or upload a piece to see its details</small>
+    <b>Search by photo</b><small><span class="ot">Snap or upload a piece to see its details</span><span class="om">Click or drop a photo here to see its details</span></small>
     <input id="sq" type="file" accept="image/*" onchange="doSearch(this)">
   </label>
   <div id="sres"></div>
@@ -322,7 +398,7 @@ html[data-theme="light"]{--mark:#770d04}
     <div id="fhint" class="msg hide">Tap the photo to replace it, or leave it to keep the current one.</div>
     <label class="drop sq">
       <img id="aprev" class="hide" alt="">
-      <span class="drop-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Add photo</b><small>Take or choose a photo</small>
+      <span class="drop-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Add photo</b><small><span class="ot">Take or choose a photo</span><span class="om">Click or drop a photo here</span></small>
       <input id="photo" type="file" accept="image/*" onchange="prev(this)">
     </label>
     <label>Head name</label><input id="head_name" class="f">
@@ -357,7 +433,7 @@ html[data-theme="light"]{--mark:#770d04}
 <section id="all" class="hide">
   <div class="toolbar">
     <div class="searchbar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="flt" type="search" placeholder="Filter products" oninput="render()"></div>
-    <div class="seg"><button id="v-filter" onclick="toggleFilters()" aria-label="Filters and sorting"><svg viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg><i id="fbadge" class="dot hide"></i></button></div>
+    <div class="seg fseg"><button id="v-filter" onclick="toggleFilters()" aria-label="Filters and sorting"><svg viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg><i id="fbadge" class="dot hide"></i></button></div>
     <div class="seg" role="group" aria-label="View">
       <button id="v-grid" class="on" onclick="setView('grid')" aria-label="Grid view"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></button>
       <button id="v-list" onclick="setView('list')" aria-label="List view"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button>
@@ -1112,6 +1188,13 @@ LS.del('sc_pin'); LS.del('sc_salt');
 viewMode = LS.get('sc_view') === 'list' ? 'list' : 'grid';
 $('#cats').addEventListener('click', e => { const b = e.target.closest('.cc'); if (b) setCat(b.dataset.c); });
 swipeClose('detail', closeDetail); swipeClose('sheet', closeSheet);
+document.querySelectorAll('.drop').forEach(z => {
+  ['dragenter', 'dragover'].forEach(ev => z.addEventListener(ev, () => z.classList.add('drag')));
+  ['dragleave', 'drop'].forEach(ev => z.addEventListener(ev, () => z.classList.remove('drag')));
+});
+document.querySelectorAll('.strip, .chipsrow').forEach(el => el.addEventListener('wheel', e => {
+  if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); }
+}, { passive: false }));
 refreshCount();
 lockState();
 setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 500); }, reduced ? 150 : 1150);
