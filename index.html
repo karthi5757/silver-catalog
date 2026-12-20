@@ -499,9 +499,10 @@ html[data-theme="light"]{--mark:#770d04}
     <h3>Backup</h3>
     <div class="msg">All your data is saved only in this device's browser. If you clear the browser data or change your phone, the data will be lost. So take a backup regularly.</div>
     <button class="btn" onclick="exportBackup()">Backup download</button>
-    <label style="margin-top:18px">Restore from a backup file (adds to the products you already have)</label>
+    <label style="margin-top:18px">Restore from a backup file (adds only the products and suppliers you do not have yet)</label>
     <input id="imp" class="f" type="file" accept=".json,application/json" onchange="importBackup(this)">
     <div id="bmsg" class="msg"></div>
+    <button class="btn s" style="margin-top:10px" onclick="removeDuplicates()">Remove duplicates</button>
   </div>
   </div>
   <div id="setLogin" class="hide">
@@ -1225,6 +1226,19 @@ async function exportBackup() {
   refreshSettings();
 }
 
+/* ---- duplicate detection: same details AND same photo = same product ---- */
+const norm = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+const DETAIL_KEYS = ['head_name', 'category', 'purity', 'labour', 'wastage', 'rate_type', 'lumpsum'];
+const detailKey = p => DETAIL_KEYS.map(k => norm(k === 'rate_type' ? rateOf(p) : p[k])).join('|');
+const supKey = s => norm(s.full_name) + '|' + norm(s.nickname);
+async function blobHash(b) {
+  const d = await crypto.subtle.digest('SHA-256', await b.arrayBuffer());
+  return Array.from(new Uint8Array(d)).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function cosine(a, b) { let d = 0; for (let i = 0; i < a.length; i++) d += a[i] * b[i]; return d; }
+const sameProduct = (a, b) => a.key === b.key && (a.hash === b.hash || (a.emb && b.emb && a.emb.length === b.emb.length && cosine(a.emb, b.emb) >= 0.97));
+async function fingerprint(rec) { return { key: detailKey(rec), hash: await blobHash(rec.photo), emb: rec.emb }; }
+
 async function importBackup(input) {
   const f = input.files[0]; if (!f) return;
   $('#bmsg').textContent = 'Restoring...';
@@ -1232,21 +1246,55 @@ async function importBackup(input) {
     const data = JSON.parse(await f.text());
     const prods = Array.isArray(data) ? data : (data.products || []);
     const sups = Array.isArray(data) ? [] : (data.suppliers || []);
+    const have = [];
+    for (const p of await getAll()) have.push(await fingerprint(p));
+    let added = 0, skipped = 0;
     for (const o of prods) {
       const rec = {};
       FIELDS.forEach(k => rec[k] = o[k] || '');
       rec.rate_type = rateOf(o);
       rec.photo = await (await fetch(o.photo)).blob();
       rec.emb = Float32Array.from(o.emb);
-      await putItem(rec);
+      const fp = await fingerprint(rec);
+      if (have.some(e => sameProduct(e, fp))) { skipped++; continue; }
+      await putItem(rec); have.push(fp); added++;
     }
-    for (const s of sups) await putSup({ full_name: s.full_name || '', nickname: s.nickname || '' });
-    $('#bmsg').textContent = prods.length + ' products, ' + sups.length + ' suppliers restored ✓';
+    const haveS = new Set((await getSups()).map(supKey));
+    let sAdded = 0, sSkipped = 0;
+    for (const s of sups) {
+      const rec = { full_name: s.full_name || '', nickname: s.nickname || '' };
+      if (haveS.has(supKey(rec))) { sSkipped++; continue; }
+      await putSup(rec); haveS.add(supKey(rec)); sAdded++;
+    }
+    $('#bmsg').textContent = 'Restored: ' + added + ' new products, ' + sAdded + ' new suppliers. Skipped ' + skipped + ' products and ' + sSkipped + ' suppliers you already have ✓';
     refreshCount();
   } catch (e) {
     $('#bmsg').textContent = 'Error: ' + (e.message || e);
   }
   input.value = '';
+}
+
+async function removeDuplicates() {
+  const msg = $('#bmsg');
+  try {
+    const kept = [], dupP = [];
+    for (const p of (await getAll()).sort((a, b) => a.id - b.id)) {
+      const fp = await fingerprint(p);
+      if (kept.some(e => sameProduct(e, fp))) dupP.push(p.id); else kept.push(fp);
+    }
+    const seen = new Set(), dupS = [];
+    for (const s of (await getSups()).sort((a, b) => a.id - b.id)) {
+      const k = supKey(s);
+      if (seen.has(k)) dupS.push(s.id); else seen.add(k);
+    }
+    if (!dupP.length && !dupS.length) { msg.textContent = 'No duplicates found ✓'; return; }
+    if (!confirm('Remove ' + dupP.length + ' duplicate products and ' + dupS.length + ' duplicate suppliers? The oldest copy of each is kept.')) return;
+    for (const id of dupP) await delItem(id);
+    for (const id of dupS) await delSup(id);
+    msg.textContent = 'Removed ' + dupP.length + ' duplicate products and ' + dupS.length + ' duplicate suppliers ✓';
+    toast('Duplicates removed');
+    refreshCount();
+  } catch (e) { msg.textContent = 'Error: ' + (e.message || e); }
 }
 
 LS.del('sc_pin'); LS.del('sc_salt');
@@ -1263,7 +1311,7 @@ document.querySelectorAll('.strip, .chipsrow').forEach(el => el.addEventListener
 refreshCount();
 lockState();
 setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 500); }, reduced ? 150 : 1150);
-Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, installApp, openSetting, goSetting, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
+Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, installApp, removeDuplicates, openSetting, goSetting, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
 </script>
 </body>
 </html>
