@@ -376,6 +376,39 @@ html[data-theme="light"]{--mark:#770d04}
   .stamp{right:-8px;bottom:-8px}
 }
 @media(min-width:1500px){main,#status{max-width:1280px}.top{padding-inline:max(32px,calc((100% - 1280px)/2 + 32px))}.grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
+
+/* ===== center + button and the Add menu ===== */
+.modes{display:none}
+.scrim{position:fixed;inset:0;z-index:7;background:rgba(2,4,12,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+html.addopen nav{z-index:8}
+.addmenu{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:10px;width:min(310px,calc(100vw - 40px))}
+.addmenu button{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;border:1px solid var(--tag-line);background:var(--tag);color:var(--tag-ink);text-align:left;cursor:pointer;box-shadow:0 20px 32px -16px rgba(0,0,0,.95);font:inherit}
+.addmenu .mi{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--btn-bg);color:var(--btn-ink)}
+.addmenu svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.addmenu b{display:block;font-size:16px}
+.addmenu small{font-size:12.5px;color:var(--tag-mut)}
+nav button.fab{flex:none;align-self:flex-start;width:66px;height:66px;margin:-36px 6px 0;padding:0;border-radius:50%;display:grid;place-items:center;gap:0;
+  background:var(--btn-bg);color:var(--btn-ink);border:5px solid var(--bg);
+  box-shadow:0 0 0 1px rgba(255,255,255,.2),0 12px 26px -6px rgba(157,180,255,.6),0 0 34px rgba(157,180,255,.4)}
+nav button.fab::before{display:none}
+nav button.fab svg{width:30px;height:30px;stroke-width:2.3;transition:transform .3s cubic-bezier(.2,.9,.3,1.2)}
+nav button.fab .fl{display:none}
+nav button.fab.on{background:var(--btn-bg);box-shadow:0 0 0 1px rgba(255,255,255,.3),0 12px 26px -6px rgba(157,180,255,.9),0 0 44px rgba(157,180,255,.6)}
+nav button.fab:active{transform:scale(.93)}
+html.addopen nav button.fab svg{transform:rotate(135deg)}
+@media(prefers-reduced-motion:no-preference){
+  .addmenu:not(.hide) button{animation:pop .3s cubic-bezier(.2,.9,.3,1.2) both}
+  .addmenu:not(.hide) button:nth-child(2){animation-delay:.06s}
+  @keyframes pop{from{opacity:0;transform:translateY(20px) scale(.92)}}
+}
+@media(min-width:900px){
+  nav button.fab,nav button.fab:hover,nav button.fab.on{order:-1;width:100%;height:auto;margin:0 0 14px;border:0;border-radius:14px;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;padding:14px 16px;font-size:15px;font-weight:700;background:var(--btn-bg);color:var(--btn-ink)}
+  nav button.fab:hover{filter:brightness(1.07)}
+  nav button.fab svg{width:22px;height:22px}
+  nav button.fab .fl{display:inline}
+  .addmenu{left:14px;top:158px;bottom:auto;transform:none;width:252px}
+  .addmenu small{line-height:1.3}
+}
 </style>
 </head>
 <body>
@@ -561,10 +594,16 @@ html[data-theme="light"]{--mark:#770d04}
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<div id="addscrim" class="scrim hide" onclick="closeAddMenu()"></div>
+<div id="addmenu" class="addmenu hide" role="menu" aria-label="What do you want to add?">
+  <button role="menuitem" onclick="chooseAdd('product')"><span class="mi"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg></span><span><b>Add product</b><small>Photo and price details</small></span></button>
+  <button role="menuitem" onclick="chooseAdd('supplier')"><span class="mi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20c1-4 4-6 7-6s6 2 7 6M19 8v6M16 11h6"/></svg></span><span><b>Add supplier</b><small>Full name and nickname</small></span></button>
+</div>
+
 <nav aria-label="Sections">
   <button id="t-search" class="on" onclick="show('search')"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</button>
-  <button id="t-add" onclick="openAdd('product')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button>
   <button id="t-all" onclick="show('all')"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>All</button>
+  <button id="t-add" class="fab" onclick="toggleAddMenu()" aria-haspopup="true" aria-expanded="false" aria-label="Add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="fl">Add</span></button>
   <button id="t-suppliers" onclick="show('suppliers')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4.5-6 8-6s7 2 8 6"/></svg>Suppliers</button>
   <button id="t-backup" onclick="show('backup')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings<i class="ndot hide"></i></button>
 </nav>
@@ -676,6 +715,16 @@ function addMode(m) {
   $('#am-supplier').classList.toggle('on', m === 'supplier');
 }
 function openAdd(m) { addMode(m); show('add'); }
+function openAddMenu() {
+  $('#addmenu').classList.remove('hide'); $('#addscrim').classList.remove('hide');
+  document.documentElement.classList.add('addopen'); $('#t-add').setAttribute('aria-expanded', 'true'); vib(10);
+}
+function closeAddMenu() {
+  $('#addmenu').classList.add('hide'); $('#addscrim').classList.add('hide');
+  document.documentElement.classList.remove('addopen'); $('#t-add').setAttribute('aria-expanded', 'false');
+}
+function toggleAddMenu() { $('#addmenu').classList.contains('hide') ? openAddMenu() : closeAddMenu(); }
+function chooseAdd(kind) { closeAddMenu(); openAdd(kind); }
 let curTab = 'search', tabPushed = false, ignorePop = 0;
 const openLayers = [];
 function layerOpen(id) { $('#' + id).classList.remove('hide'); openLayers.push(id); history.pushState({ layer: id }, ''); }
@@ -692,6 +741,7 @@ window.addEventListener('popstate', () => {
   if (tabPushed) { tabPushed = false; show('search', true); }
 });
 function show(t, fromPop) {
+  closeAddMenu();
   window.scrollTo(0, 0);
   if (!fromPop) {
     if (t !== 'search' && curTab === 'search') { history.pushState({ tab: t }, ''); tabPushed = true; }
@@ -1197,7 +1247,7 @@ document.addEventListener('visibilitychange', () => {
   if (picking) { picking = false; return; }
   if (hasLogin() && hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) doLock();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeDetail(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeDetail(); closeAddMenu(); } });
 
 /* ---------- backup ---------- */
 const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
@@ -1311,7 +1361,7 @@ document.querySelectorAll('.strip, .chipsrow').forEach(el => el.addEventListener
 refreshCount();
 lockState();
 setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 500); }, reduced ? 150 : 1150);
-Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, installApp, removeDuplicates, openSetting, goSetting, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
+Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, toggleAddMenu, closeAddMenu, chooseAdd, installApp, removeDuplicates, openSetting, goSetting, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
 </script>
 </body>
 </html>
