@@ -307,7 +307,7 @@ html[data-theme="light"]{--mark:#770d04}
 @media (pointer:coarse){.drop.sq input{pointer-events:none}}
 .camview{position:fixed;inset:0;z-index:70;background:#000;color:#fff}
 .camview video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-.camguide{position:absolute;left:50%;top:50%;width:min(78vw,64vh);aspect-ratio:1;transform:translate(-50%,-50%);border:1.5px solid rgba(255,255,255,.6);border-radius:22px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,.2)}
+.camguide{position:absolute;left:50%;top:50%;width:min(78vw,64vh);aspect-ratio:1;transform:translate(-50%,-50%);border:1.5px solid rgba(255,255,255,.6);border-radius:22px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
 .camtop{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between}
 .camtop button{width:48px;height:48px;border-radius:50%;border:0;background:rgba(18,22,40,.62);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .camtop svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -642,7 +642,7 @@ html.addopen nav button.fab svg{transform:rotate(135deg)}
     <button type="button" onclick="closeCamera()" aria-label="Close camera"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <button type="button" onclick="flipCamera()" aria-label="Switch camera"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg></button>
   </div>
-  <div class="camhint">Keep the product in the middle</div>
+  <div class="camhint">Only the square is captured.<br>Keep the product in the middle.</div>
   <div id="cammsg" class="cammsg"><span id="cammsgtext"></span><button type="button" id="camfallback" class="btn s hide" onclick="useNativeCamera()">Use my phone's camera app</button></div>
   <div class="cambar"><button type="button" class="shutter" onclick="takePhoto()" aria-label="Take photo"></button></div>
   <div id="camflash" class="camflash"></div>
@@ -882,8 +882,17 @@ async function flipCamera() {
 }
 function takePhoto() {
   const v = $('#camvideo'); if (!v.videoWidth) return;
-  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
-  c.getContext('2d').drawImage(v, 0, 0);
+  // Capture only what is inside the square guide: map the square on screen back to pixels of the video frame
+  const vr = v.getBoundingClientRect(), g = $('.camguide').getBoundingClientRect();
+  const vw = v.videoWidth, vh = v.videoHeight;
+  const sc = Math.min(vr.width / vw, vr.height / vh);   // the video is shown with object-fit: contain
+  const ox = vr.left + (vr.width - vw * sc) / 2, oy = vr.top + (vr.height - vh * sc) / 2;
+  const side = Math.min(g.width / sc, vw, vh);
+  const cx = (g.left + g.width / 2 - ox) / sc, cy = (g.top + g.height / 2 - oy) / sc;
+  const sx = Math.min(Math.max(0, cx - side / 2), vw - side), sy = Math.min(Math.max(0, cy - side / 2), vh - side);
+  const size = Math.round(Math.min(side, 1600));
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  c.getContext('2d').drawImage(v, sx, sy, side, side, 0, 0, size, size);
   const fl = $('#camflash'); fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 90);
   c.toBlob(blob => {
     if (!blob) return;
