@@ -300,6 +300,36 @@ html[data-theme="light"]{--mark:#770d04}
 .banner .bt small{font-size:12.5px;color:var(--tag-mut)}
 .ndot{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px;border-radius:50%;background:var(--hot);box-shadow:0 0 8px var(--hot)}
 
+/* photo: gallery + live camera */
+.pbtns{display:flex;gap:10px;margin-top:10px}
+.pbtns .pb{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 10px;font-size:15px}
+.pbtns svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (pointer:coarse){.drop.sq input{pointer-events:none}}
+.camview{position:fixed;inset:0;z-index:70;background:#000;color:#fff}
+.camview video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.camguide{position:absolute;left:50%;top:50%;width:min(78vw,64vh);aspect-ratio:1;transform:translate(-50%,-50%);border:1.5px solid rgba(255,255,255,.6);border-radius:22px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,.2)}
+.camtop{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between}
+.camtop button{width:48px;height:48px;border-radius:50%;border:0;background:rgba(18,22,40,.62);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.camtop svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.camhint{position:absolute;top:calc(76px + env(safe-area-inset-top));left:0;right:0;padding:0 24px;text-align:center;font-size:14px;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.cambar{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+.shutter{position:relative;width:80px;height:80px;padding:0;border-radius:50%;border:5px solid #fff;background:transparent;cursor:pointer}
+.shutter::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff;transition:transform .1s}
+.shutter:active::after{transform:scale(.86)}
+.cammsg{position:absolute;left:20px;right:20px;bottom:calc(132px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;font-size:14px;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.cammsg:has(#cammsgtext:empty):has(.hide){display:none}
+.cammsg .btn.s{color:#fff;border-color:rgba(255,255,255,.6);background:rgba(18,22,40,.7)}
+.camflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
+.camflash.on{opacity:.9;transition:none}
+
+.drop.sq{cursor:pointer}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;border:1px solid var(--tag-line);background:var(--tag);color:var(--tag-ink);text-align:left;cursor:pointer;font:inherit;box-shadow:var(--shadow)}
+.opt .mi{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--btn-bg);color:var(--btn-ink)}
+.opt svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.opt b{display:block;font-size:16px}
+.opt small{font-size:12.5px;color:var(--tag-mut)}
+
 /* ===== computer screens: sidebar layout, wider grids, centered dialogs ===== */
 .om{display:none}
 @media (hover:hover) and (pointer:fine){.ot{display:none}.om{display:inline}}
@@ -457,11 +487,12 @@ html.addopen nav button.fab svg{transform:rotate(135deg)}
   <div id="prodForm" class="card">
     <h3 id="ftitle">New product</h3>
     <div id="fhint" class="msg hide">Tap the photo to replace it, or leave it to keep the current one.</div>
-    <label class="drop sq">
+    <div id="addzone" class="drop sq" role="button" tabindex="0" aria-label="Add photo" onclick="photoMenu()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();photoMenu()}">
       <img id="aprev" class="hide" alt="">
-      <span class="drop-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Add photo</b><small><span class="ot">Take or choose a photo</span><span class="om">Click or drop a photo here</span></small>
-      <input id="photo" type="file" accept="image/*" onchange="prev(this)">
-    </label>
+      <span class="drop-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Add photo</b><small><span class="ot">Tap to take or choose a photo</span><span class="om">Click to add, or drop a photo here</span></small>
+    </div>
+    <input id="photo" type="file" accept="image/*" class="hide" onchange="prev(this)">
+    <input id="photocam" type="file" accept="image/*" capture="environment" class="hide" onchange="camFile(this)">
     <label>Head name</label><input id="head_name" class="f">
     <div class="g2">
       <div><label>Category</label><input id="category" class="f"></div>
@@ -590,6 +621,31 @@ html.addopen nav button.fab svg{transform:rotate(135deg)}
     <button class="btn s" style="margin-top:10px" onclick="closeSheet()">Cancel</button>
     <div id="shmsg" class="msg"></div>
   </div>
+</div>
+
+<div id="photosheet" class="sheet hide" role="dialog" aria-modal="true" aria-label="Add photo" onclick="if(event.target===this)closePhotoMenu()">
+  <div class="sheetbox">
+    <div class="grab"></div>
+    <h3>Add photo</h3>
+    <div class="opts">
+      <button type="button" class="opt" onclick="photoChoice('camera')"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.2"/></svg></span><span><b>Take photo</b><small>Open the camera</small></span></button>
+      <button type="button" class="opt" onclick="photoChoice('gallery')"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="m21 16-5-5L5 21"/></svg></span><span><b>Choose photo</b><small>Pick one from your gallery</small></span></button>
+    </div>
+    <button type="button" class="btn s" style="margin-top:12px" onclick="closePhotoMenu()">Cancel</button>
+  </div>
+</div>
+
+<div id="cam" class="camview hide" role="dialog" aria-modal="true" aria-label="Camera">
+  <video id="camvideo" playsinline autoplay muted></video>
+  <div class="camguide"></div>
+  <div class="camtop">
+    <button type="button" onclick="closeCamera()" aria-label="Close camera"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="button" onclick="flipCamera()" aria-label="Switch camera"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg></button>
+  </div>
+  <div class="camhint">Keep the product in the middle</div>
+  <div id="cammsg" class="cammsg"><span id="cammsgtext"></span><button type="button" id="camfallback" class="btn s hide" onclick="useNativeCamera()">Use my phone's camera app</button></div>
+  <div class="cambar"><button type="button" class="shutter" onclick="takePhoto()" aria-label="Take photo"></button></div>
+  <div id="camflash" class="camflash"></div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -778,6 +834,64 @@ function showPrev(input, imgEl) {
   imgEl.classList.remove('hide');
 }
 function prev(input) { showPrev(input, $('#aprev')); }
+
+/* ---- product photo: Gallery or live Camera ---- */
+let camStream = null, camFacing = 'environment';
+function pickGallery() { $('#photo').click(); }
+function photoMenu() { $('#photosheet').classList.remove('hide'); }
+function closePhotoMenu() { $('#photosheet').classList.add('hide'); }
+function photoChoice(kind) {
+  closePhotoMenu();
+  if (kind === 'camera') openCamera(); else pickGallery();
+}
+function setPhotoFile(file) {
+  const dt = new DataTransfer(); dt.items.add(file);
+  $('#photo').files = dt.files;
+  prev($('#photo'));
+}
+function camFile(input) { const f = input.files[0]; if (f) setPhotoFile(f); input.value = ''; }
+function useNativeCamera() { closeCamera(); $('#photocam').click(); }
+function camError(e) {
+  const n = e && e.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'Camera permission is blocked. Allow the camera for this site in your browser settings.';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No camera was found on this device.';
+  if (n === 'NotReadableError') return 'The camera is being used by another app.';
+  return 'Could not start the camera.';
+}
+async function startCamera() {
+  stopCamera();
+  camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: camFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  const v = $('#camvideo'); v.srcObject = camStream;
+  try { await v.play(); } catch {}
+}
+function stopCamera() {
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  const v = $('#camvideo'); if (v) v.srcObject = null;
+}
+function closeCamera() { stopCamera(); $('#cam').classList.add('hide'); }
+async function openCamera() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) || !window.isSecureContext) { $('#photocam').click(); return; }
+  $('#cam').classList.remove('hide'); $('#camfallback').classList.add('hide'); $('#cammsgtext').textContent = 'Starting the camera...';
+  try { await startCamera(); $('#cammsgtext').textContent = ''; }
+  catch (e) { $('#cammsgtext').textContent = camError(e); $('#camfallback').classList.remove('hide'); }
+}
+async function flipCamera() {
+  camFacing = camFacing === 'environment' ? 'user' : 'environment';
+  try { await startCamera(); $('#cammsgtext').textContent = ''; }
+  catch (e) { $('#cammsgtext').textContent = camError(e); }
+}
+function takePhoto() {
+  const v = $('#camvideo'); if (!v.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  const fl = $('#camflash'); fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 90);
+  c.toBlob(blob => {
+    if (!blob) return;
+    setPhotoFile(new File([blob], 'camera-' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+    closeCamera(); toast('Photo captured'); vib(20);
+  }, 'image/jpeg', 0.92);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) closeCamera(); });
 
 async function doSearch(input) {
   showPrev(input, $('#sprev'));
@@ -1247,7 +1361,7 @@ document.addEventListener('visibilitychange', () => {
   if (picking) { picking = false; return; }
   if (hasLogin() && hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) doLock();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeDetail(); closeAddMenu(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeDetail(); closeAddMenu(); closePhotoMenu(); closeCamera(); } });
 
 /* ---------- backup ---------- */
 const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
@@ -1350,7 +1464,12 @@ async function removeDuplicates() {
 LS.del('sc_pin'); LS.del('sc_salt');
 viewMode = LS.get('sc_view') === 'list' ? 'list' : 'grid';
 $('#cats').addEventListener('click', e => { const b = e.target.closest('.cc'); if (b) setCat(b.dataset.c); });
-swipeClose('detail', closeDetail); swipeClose('sheet', closeSheet);
+swipeClose('detail', closeDetail); swipeClose('sheet', closeSheet); swipeClose('photosheet', closePhotoMenu);
+(() => {   // drop a photo onto the box (computer)
+  const z = $('#addzone');
+  z.addEventListener('dragover', e => e.preventDefault());
+  z.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) setPhotoFile(f); });
+})();
 document.querySelectorAll('.drop').forEach(z => {
   ['dragenter', 'dragover'].forEach(ev => z.addEventListener(ev, () => z.classList.add('drag')));
   ['dragleave', 'drop'].forEach(ev => z.addEventListener(ev, () => z.classList.remove('drag')));
@@ -1361,7 +1480,7 @@ document.querySelectorAll('.strip, .chipsrow').forEach(el => el.addEventListener
 refreshCount();
 lockState();
 setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 500); }, reduced ? 150 : 1150);
-Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, toggleAddMenu, closeAddMenu, chooseAdd, installApp, removeDuplicates, openSetting, goSetting, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
+Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, pickGallery, photoMenu, closePhotoMenu, photoChoice, openCamera, closeCamera, flipCamera, takePhoto, camFile, useNativeCamera, toggleAddMenu, closeAddMenu, chooseAdd, installApp, removeDuplicates, openSetting, goSetting, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
 </script>
 </body>
 </html>
