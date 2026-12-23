@@ -330,6 +330,22 @@ html[data-theme="light"]{--mark:#770d04}
 .opt b{display:block;font-size:16px}
 .opt small{font-size:12.5px;color:var(--tag-mut)}
 
+/* All tab: head names, then the products inside */
+.hsort{margin:0 0 10px}
+.hsort select{max-width:260px}
+#all.heads .fseg,#all.heads #cats,#all.heads .fgrid{display:none!important}
+#all:not(.heads) .hsort{display:none}
+.ghead{margin:0 0 6px}
+.ghead .back{margin:0 0 0 -4px}
+.ghead h2{font:400 28px/1.15 var(--serif);margin:2px 2px 4px;background:var(--silver);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;overflow-wrap:anywhere}
+.grid.heads{gap:24px 22px;padding-right:14px;padding-bottom:12px}
+.gc.hc.stack{box-shadow:0 0 0 1px rgba(255,255,255,.08),7px 7px 0 -1px var(--tag),7px 7px 0 0 var(--tag-line),14px 14px 0 -2px var(--bg2),14px 14px 0 -1px var(--tag-line),0 26px 30px -18px rgba(0,0,0,.9)}
+.gc.hc .gn{font-size:18px}
+.gc.hc .gcat{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hrow{margin-bottom:10px}
+.hthumb{flex:none;width:58px;height:58px;border-radius:14px;overflow:hidden;background:#10162e;border:1px solid var(--tag-line)}
+.hthumb img{display:block;width:100%;height:100%;object-fit:cover}
+
 /* ===== computer screens: sidebar layout, wider grids, centered dialogs ===== */
 .om{display:none}
 @media (hover:hover) and (pointer:fine){.ot{display:none}.om{display:inline}}
@@ -522,15 +538,20 @@ html.addopen nav button.fab svg{transform:rotate(135deg)}
   </div>
 </section>
 
-<section id="all" class="hide">
+<section id="all" class="hide heads">
+  <div id="grouphead" class="ghead hide">
+    <button class="back" onclick="closeGroup()">&lsaquo; All</button>
+    <h2 id="gtitle"></h2>
+  </div>
   <div class="toolbar">
-    <div class="searchbar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="flt" type="search" placeholder="Filter products" oninput="render()"></div>
+    <div class="searchbar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="flt" type="search" placeholder="Search head names" oninput="render()"></div>
     <div class="seg fseg"><button id="v-filter" onclick="toggleFilters()" aria-label="Filters and sorting"><svg viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg><i id="fbadge" class="dot hide"></i></button></div>
     <div class="seg" role="group" aria-label="View">
       <button id="v-grid" class="on" onclick="setView('grid')" aria-label="Grid view"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></button>
       <button id="v-list" onclick="setView('list')" aria-label="List view"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button>
     </div>
   </div>
+  <div class="hsort"><select id="h_sort" class="f sm" aria-label="Sort head names" onchange="render()"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A-Z</option><option value="most">Most products</option></select></div>
   <div id="cats" class="chipsrow hide"></div>
   <div class="fgrid">
     <select id="f_cat" class="f sm" onchange="render()"></select>
@@ -805,7 +826,7 @@ function show(t, fromPop) {
   }
   curTab = t;
   tabs.forEach(x => { $('#' + x).classList.toggle('hide', x !== t); $('#t-' + x).classList.toggle('on', x === t); });
-  if (t === 'all') { const l = $('#list'); l.dataset.enter = '1'; setTimeout(() => delete l.dataset.enter, 1000); load(); }
+  if (t === 'all') { if (!keepGroup) { allHead = null; $('#flt').value = ''; } keepGroup = false; const l = $('#list'); l.dataset.enter = '1'; setTimeout(() => delete l.dataset.enter, 1000); load(); }
   if (t === 'suppliers') loadSuppliers();
   if (t === 'backup') openSetting('');
 }
@@ -1073,7 +1094,7 @@ function fillSel(id, first, values) {
   el.innerHTML = `<option value="">${first}</option>` + values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
   el.value = values.includes(cur) ? cur : '';
 }
-function render() {
+function renderProducts(items) {
   clearUrls();
   fillSel('f_cat', 'All categories', [...new Set(items.map(p => p.category).filter(Boolean))].sort());
   fillSel('f_pur', 'All purities', [...new Set(items.map(p => p.purity).filter(Boolean))].sort());
@@ -1106,6 +1127,81 @@ function render() {
   $('#list').innerHTML = list.length ? list.map((p, i) => viewMode === 'grid' ? gridCard(p, '', photoUrl, i) : card(p)).join('')
     : (items.length ? empty('No matches', 'Try changing the search or the filters.')
       : empty('No products yet', 'Add your first product to build your catalog.', ['Add product', "openAdd('product')"]));
+}
+/* ---- All tab: head names first, products inside ---- */
+let allHead = null, keepGroup = false, headsView = [];
+function groupHeads(list) {
+  const map = new Map();
+  for (const p of list) {
+    const k = norm(p.head_name);
+    let g = map.get(k);
+    if (!g) { g = { key: k, name: (p.head_name || '').trim() || 'No head name', items: [] }; map.set(k, g); }
+    g.items.push(p);
+  }
+  for (const g of map.values()) {
+    g.items.sort((a, b) => b.id - a.id);
+    g.latest = g.items[0]; g.firstId = g.items[g.items.length - 1].id; g.name = (g.latest.head_name || '').trim() || 'No head name';
+    g.cats = [...new Set(g.items.map(p => (p.category || '').trim()).filter(Boolean))];
+  }
+  return [...map.values()];
+}
+function headCard(g, i) {
+  const n = g.items.length;
+  return `<button class="gc hc${n > 1 ? ' stack' : ''}" style="--i:${Math.min(i, 9)}" onclick="openGroup(${i})">
+    <img src="${photoUrl(g.latest.photo)}" alt="${esc(g.name)}">
+    <span class="gtop"><i>${n} ${n === 1 ? 'product' : 'products'}</i></span>
+    <span class="gbot">
+      <span class="gn">${esc(g.name)}</span>
+      <span class="gcat">${esc(g.cats.slice(0, 3).join(', '))}${g.cats.length > 3 ? '…' : ''}</span>
+    </span>
+  </button>`;
+}
+function headRow(g, i) {
+  const n = g.items.length, c = g.cats.length;
+  return `<button class="srow hrow" onclick="openGroup(${i})"><span class="hthumb"><img src="${photoUrl(g.latest.photo)}" alt=""></span>
+    <span class="stx"><b>${esc(g.name)}</b><small>${n} ${n === 1 ? 'product' : 'products'}${c ? ', ' + c + (c === 1 ? ' category' : ' categories') : ''}</small></span><span class="chev">&rsaquo;</span></button>`;
+}
+function renderHeads() {
+  clearUrls();
+  const q = $('#flt').value.trim().toLowerCase(), sort = $('#h_sort').value;
+  let groups = groupHeads(items);
+  if (q) groups = groups.filter(g => g.name.toLowerCase().includes(q) || g.items.some(p => [p.category, p.purity, rateOf(p)].join(' ').toLowerCase().includes(q)));
+  if (sort === 'old') groups.sort((a, b) => a.firstId - b.firstId);
+  else if (sort === 'name') groups.sort((a, b) => a.name.localeCompare(b.name));
+  else if (sort === 'most') groups.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+  else groups.sort((a, b) => b.latest.id - a.latest.id);
+  headsView = groups;
+  $('#v-grid').classList.toggle('on', viewMode === 'grid');
+  $('#v-list').classList.toggle('on', viewMode === 'list');
+  $('#list').className = (viewMode === 'grid' ? 'grid heads' : '') + ($('#list').dataset.enter ? ' enter' : '');
+  $('#count').textContent = groups.length + (groups.length === 1 ? ' head name, ' : ' head names, ') + items.length + (items.length === 1 ? ' product' : ' products');
+  $('#list').innerHTML = groups.length ? groups.map((g, i) => viewMode === 'grid' ? headCard(g, i) : headRow(g, i)).join('')
+    : (items.length ? empty('No matches', 'Try another name or category.')
+      : empty('No products yet', 'Add your first product to build your catalog.', ['Add product', "openAdd('product')"]));
+}
+function render() {
+  if (allHead !== null && !items.some(p => norm(p.head_name) === allHead)) allHead = null;
+  const inGroup = allHead !== null;
+  $('#all').classList.toggle('heads', !inGroup);
+  $('#grouphead').classList.toggle('hide', !inGroup);
+  $('#flt').placeholder = inGroup ? 'Filter products' : 'Search head names';
+  if (inGroup) {
+    const scope = items.filter(p => norm(p.head_name) === allHead);
+    $('#gtitle').textContent = groupHeads(scope)[0].name;
+    renderProducts(scope);
+  } else renderHeads();
+}
+function openGroup(i) {
+  const g = headsView[i]; if (!g) return;
+  allHead = g.key; $('#flt').value = '';
+  ['f_cat', 'f_pur', 'f_rate'].forEach(id => $('#' + id).value = ''); $('#f_sort').value = 'new';
+  const l = $('#list'); l.dataset.enter = '1'; setTimeout(() => delete l.dataset.enter, 1000);
+  render(); window.scrollTo(0, 0);
+}
+function closeGroup() {
+  allHead = null; $('#flt').value = '';
+  const l = $('#list'); l.dataset.enter = '1'; setTimeout(() => delete l.dataset.enter, 1000);
+  render(); window.scrollTo(0, 0);
 }
 
 function resetForm() {
@@ -1154,7 +1250,7 @@ async function save() {
     $('#amsg').textContent = 'Saved ✓';
     toast('Product saved');
     refreshCount();
-    if (wasEdit) { $('#amsg').textContent = ''; show('all'); }
+    if (wasEdit) { $('#amsg').textContent = ''; if (allHead !== null) allHead = norm(rec.head_name); keepGroup = true; show('all'); }
   } catch (e) {
     $('#amsg').textContent = 'Error: ' + (e.message || e) + ' (photos need internet; the model downloads the first time)';
   }
@@ -1489,7 +1585,7 @@ document.querySelectorAll('.strip, .chipsrow').forEach(el => el.addEventListener
 refreshCount();
 lockState();
 setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 500); }, reduced ? 150 : 1150);
-Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, pickGallery, photoMenu, closePhotoMenu, photoChoice, openCamera, closeCamera, flipCamera, takePhoto, camFile, useNativeCamera, toggleAddMenu, closeAddMenu, chooseAdd, installApp, removeDuplicates, openSetting, goSetting, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
+Object.assign(window, { show, prev, doSearch, render, resetForm, edit, save, delProduct, exportBackup, importBackup, saveSupplier, editSupplier, delSupplier, renderSuppliers, resetSupForm, showSimilar, openDetail, closeDetail, addMode, openAdd, setView, openGroup, closeGroup, pickGallery, photoMenu, closePhotoMenu, photoChoice, openCamera, closeCamera, flipCamera, takePhoto, camFile, useNativeCamera, toggleAddMenu, closeAddMenu, chooseAdd, installApp, removeDuplicates, openSetting, goSetting, toggleFilters, toggleTheme, setCat, resetSearch, textSearch, openShare, doShare, copyShare, closeSheet, saveLogin, removeLogin, lockNow, unlock });
 </script>
 </body>
 </html>
