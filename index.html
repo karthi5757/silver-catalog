@@ -514,6 +514,8 @@ html.addopen nav button.fab svg{transform:rotate(135deg)}
       <div><label>Category</label><input id="category" class="f"></div>
       <div><label>Purity</label><input id="purity" class="f"></div>
     </div>
+    <label>Size</label><input id="size" class="f" list="sizelist" autocomplete="off">
+    <datalist id="sizelist"></datalist>
     <div class="sect">Pricing</div>
     <div class="g2">
       <div><label>Labour charges</label><input id="labour" class="f"></div>
@@ -698,7 +700,7 @@ const $ = s => document.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vib = pat => { try { navigator.vibrate && navigator.vibrate(pat); } catch {} };
 const tabs = ['search','add','all','suppliers','backup'];
-const FIELDS = ['head_name','category','purity','labour','wastage','rate_type','lumpsum'];
+const FIELDS = ['head_name','category','purity','size','labour','wastage','rate_type','lumpsum'];
 const rateOf = o => o.rate_type || (o.pcs_rate ? 'Pcs rate' : o.weight_rate ? 'Weight rate' : '');
 let items = [], editId = null, urls = [];
 let suppliers = [], supEditId = null;
@@ -842,7 +844,7 @@ function card(p, score, shareOnly, big) {
       ${score != null ? `<div class="stamp"><b>${Math.round(score)}%</b><small>match</small></div>` : ''}</div>
     <div class="kv">
       <div class="nm">${esc(p.head_name)}</div>
-      ${lr('Category', p.category)}${lr('Purity', p.purity)}${lr('Labour', p.labour)}${lr('Wastage', p.wastage)}${lr('Rate', rateOf(p))}${lr('Lumpsum', p.lumpsum, 'big')}
+      ${lr('Category', p.category)}${lr('Purity', p.purity)}${p.size ? lr('Size', p.size) : ''}${lr('Labour', p.labour)}${lr('Wastage', p.wastage)}${lr('Rate', rateOf(p))}${lr('Lumpsum', p.lumpsum, 'big')}
     </div></div>
     <div class="acts"><button class="btn s" onclick="openShare(${p.id})">Share</button>${score == null && !shareOnly ? `<button class="btn s" onclick="edit(${p.id})">Edit</button><button class="btn s danger" onclick="delProduct(${p.id})">Delete</button>` : ''}</div>
   </div>`;
@@ -992,6 +994,7 @@ async function refreshCount() {
     $('#st-prod').textContent = n;
     $('#st-cat').textContent = new Set(all.map(p => (p.category || '').trim().toLowerCase()).filter(Boolean)).size;
     $('#st-sup').textContent = sups.length;
+    $('#sizelist').innerHTML = [...new Set(all.map(p => (p.size || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(s => `<option value="${esc(s)}">`).join('');
     prodCount = n; refreshSettings();
     stripUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
     const recent = [...all].sort((a, b) => b.id - a.id).slice(0, 8);
@@ -1008,6 +1011,7 @@ function gridCard(p, cls = '', mk = photoUrl, i = 0) {
     <span class="gbot">
       <span class="gn">${esc(p.head_name)}</span>
       <span class="gcat">${esc(p.category)}</span>
+      ${p.size ? `<span class="gcat gsz">Size: ${esc(p.size)}</span>` : ''}
       <span class="gp"><small>Lumpsum</small><b>${esc(p.lumpsum) || '—'}</b></span>
     </span>
   </button>`;
@@ -1099,7 +1103,7 @@ function renderProducts(items) {
   fillSel('f_cat', 'All categories', [...new Set(items.map(p => p.category).filter(Boolean))].sort());
   fillSel('f_pur', 'All purities', [...new Set(items.map(p => p.purity).filter(Boolean))].sort());
   const q = $('#flt').value.toLowerCase(), cat = $('#f_cat').value, pur = $('#f_pur').value, rt = $('#f_rate').value, sort = $('#f_sort').value;
-  const list = items.filter(p => (p.head_name + ' ' + p.category).toLowerCase().includes(q)
+  const list = items.filter(p => (p.head_name + ' ' + p.category + ' ' + (p.size || '')).toLowerCase().includes(q)
     && (!cat || p.category === cat) && (!pur || p.purity === pur) && (!rt || rateOf(p) === rt));
   const byNum = dir => (a, b) => {
     const x = numOf(a.lumpsum), y = numOf(b.lumpsum);
@@ -1165,7 +1169,7 @@ function renderHeads() {
   clearUrls();
   const q = $('#flt').value.trim().toLowerCase(), sort = $('#h_sort').value;
   let groups = groupHeads(items);
-  if (q) groups = groups.filter(g => g.name.toLowerCase().includes(q) || g.items.some(p => [p.category, p.purity, rateOf(p)].join(' ').toLowerCase().includes(q)));
+  if (q) groups = groups.filter(g => g.name.toLowerCase().includes(q) || g.items.some(p => [p.category, p.purity, p.size, rateOf(p)].join(' ').toLowerCase().includes(q)));
   if (sort === 'old') groups.sort((a, b) => a.firstId - b.firstId);
   else if (sort === 'name') groups.sort((a, b) => a.name.localeCompare(b.name));
   else if (sort === 'most') groups.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
@@ -1330,7 +1334,7 @@ async function textSearch() {
   if (my !== tsSeq) return;
   const words = q.split(/\s+/);
   const hit = all.filter(p => {
-    const s = [p.head_name, p.category, p.purity, rateOf(p)].join(' ').toLowerCase();
+    const s = [p.head_name, p.category, p.purity, p.size, rateOf(p)].join(' ').toLowerCase();
     return words.every(w => s.includes(w));
   }).sort((a, b) => b.id - a.id);
   clearUrls();
@@ -1339,7 +1343,7 @@ async function textSearch() {
 }
 
 /* ---------- share ---------- */
-const SH_FIELDS = [['head_name', 'Head name', true], ['category', 'Category', true], ['purity', 'Purity', true], ['rate_type', 'Rate', true], ['lumpsum', 'Lumpsum', true], ['labour', 'Labour', false], ['wastage', 'Wastage', false]];
+const SH_FIELDS = [['head_name', 'Head name', true], ['category', 'Category', true], ['purity', 'Purity', true], ['size', 'Size', true], ['rate_type', 'Rate', true], ['lumpsum', 'Lumpsum', true], ['labour', 'Labour', false], ['wastage', 'Wastage', false]];
 let sharing = null;
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -1497,7 +1501,7 @@ async function exportBackup() {
 
 /* ---- duplicate detection: same details AND same photo = same product ---- */
 const norm = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-const DETAIL_KEYS = ['head_name', 'category', 'purity', 'labour', 'wastage', 'rate_type', 'lumpsum'];
+const DETAIL_KEYS = ['head_name', 'category', 'purity', 'size', 'labour', 'wastage', 'rate_type', 'lumpsum'];
 const detailKey = p => DETAIL_KEYS.map(k => norm(k === 'rate_type' ? rateOf(p) : p[k])).join('|');
 const supKey = s => norm(s.full_name) + '|' + norm(s.nickname);
 async function blobHash(b) {
