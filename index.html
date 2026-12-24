@@ -185,6 +185,8 @@ html[data-theme="light"] .drop.hero{border-color:var(--line2);background:radial-
 .cc.on em{color:inherit;opacity:.7}
 .fgrid{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 #all.fopen .fgrid{display:grid}
+.fgrid #f_sort{grid-column:1/-1}
+#f_sort{grid-column:1/-1}
 .f.sm{padding:10px 8px;font-size:14px;background:var(--tag);color:var(--tag-ink);border-radius:10px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -391,7 +393,9 @@ html[data-theme="light"]{--mark:#770d04}
 
   /* All: always-visible filters, bigger grid */
   .fseg{display:none}
-  #all .fgrid{display:grid;grid-template-columns:repeat(4,1fr)}
+  #all .fgrid{display:grid;grid-template-columns:repeat(5,1fr)}
+  .fgrid #f_sort{grid-column:auto}
+  #f_sort{grid-column:auto}
   .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
   #list:not(.grid){display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:16px;align-items:start}
   #list:not(.grid) .card{margin:0}
@@ -558,6 +562,7 @@ html.addopen nav button.fab svg{transform:rotate(135deg)}
   <div class="fgrid">
     <select id="f_cat" class="f sm" onchange="render()"></select>
     <select id="f_pur" class="f sm" onchange="render()"></select>
+    <select id="f_size" class="f sm" onchange="render()"></select>
     <select id="f_rate" class="f sm" onchange="render()"><option value="">All rate types</option><option value="Pcs rate">Pcs rate</option><option value="Weight rate">Weight rate</option></select>
     <select id="f_sort" class="f sm" onchange="render()"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A-Z</option><option value="low">Lumpsum: low to high</option><option value="high">Lumpsum: high to low</option></select>
   </div>
@@ -1102,9 +1107,10 @@ function renderProducts(items) {
   clearUrls();
   fillSel('f_cat', 'All categories', [...new Set(items.map(p => p.category).filter(Boolean))].sort());
   fillSel('f_pur', 'All purities', [...new Set(items.map(p => p.purity).filter(Boolean))].sort());
-  const q = $('#flt').value.toLowerCase(), cat = $('#f_cat').value, pur = $('#f_pur').value, rt = $('#f_rate').value, sort = $('#f_sort').value;
+  fillSel('f_size', 'All sizes', [...new Set(items.map(p => (p.size || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+  const q = $('#flt').value.toLowerCase(), cat = $('#f_cat').value, pur = $('#f_pur').value, siz = $('#f_size').value, rt = $('#f_rate').value, sort = $('#f_sort').value;
   const list = items.filter(p => (p.head_name + ' ' + p.category + ' ' + (p.size || '')).toLowerCase().includes(q)
-    && (!cat || p.category === cat) && (!pur || p.purity === pur) && (!rt || rateOf(p) === rt));
+    && (!cat || p.category === cat) && (!pur || p.purity === pur) && (!siz || (p.size || '').trim() === siz) && (!rt || rateOf(p) === rt));
   const byNum = dir => (a, b) => {
     const x = numOf(a.lumpsum), y = numOf(b.lumpsum);
     if (x === null && y === null) return 0;
@@ -1124,7 +1130,7 @@ function renderProducts(items) {
   $('#cats').innerHTML = `<button class="cc${cat ? '' : ' on'}" data-c="">All <em>${items.length}</em></button>`
     + cats.map(c => `<button class="cc${c === cat ? ' on' : ''}" data-c="${esc(c)}">${esc(c)} <em>${counts[c]}</em></button>`).join('');
   $('#count').textContent = list.length + ' / ' + items.length + ' products';
-  $('#fbadge').classList.toggle('hide', !([cat, pur, rt].filter(Boolean).length + (sort !== 'new' ? 1 : 0)));
+  $('#fbadge').classList.toggle('hide', !([cat, pur, siz, rt].filter(Boolean).length + (sort !== 'new' ? 1 : 0)));
   $('#v-grid').classList.toggle('on', viewMode === 'grid');
   $('#v-list').classList.toggle('on', viewMode === 'list');
   $('#list').className = (viewMode === 'grid' ? 'grid' : '') + ($('#list').dataset.enter ? ' enter' : '');
@@ -1198,7 +1204,7 @@ function render() {
 function openGroup(i) {
   const g = headsView[i]; if (!g) return;
   allHead = g.key; $('#flt').value = '';
-  ['f_cat', 'f_pur', 'f_rate'].forEach(id => $('#' + id).value = ''); $('#f_sort').value = 'new';
+  ['f_cat', 'f_pur', 'f_size', 'f_rate'].forEach(id => $('#' + id).value = ''); $('#f_sort').value = 'new';
   const l = $('#list'); l.dataset.enter = '1'; setTimeout(() => delete l.dataset.enter, 1000);
   render(); window.scrollTo(0, 0);
 }
